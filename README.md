@@ -1,75 +1,60 @@
-# React + TypeScript + Vite
+# Rolli
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Die aktive Entwicklung findet in `rolli/` statt. Ich setze die Grundlagen des Projekts hier Schritt für Schritt selbst auf, damit ich den Aufbau und die einzelnen Entscheidungen nachvollziehen kann. Die bisherige Implementierung liegt als Hardware-Prototyp im Geschwisterordner [`prototype/`](../prototype/) und dient als Referenz für die Geräteanbindung und die bisherigen Hardwaretests.
 
-Currently, two official plugins are available:
+## Neues Projekt lokal starten
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Im Ordner `rolli/` ausführen:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Für die eigene Oberfläche stehen die [Bluetooth-Helfer](src/ble/README.md) für Rolle und Pulsgurt zur Verfügung.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Hardware-Prototyp · Phase 1
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Die folgenden Start- und Testschritte sowie die Ergebnisse der Hardware-Abnahme beziehen sich auf `prototype/`. Die genannten Quellpfade sind relativ zu diesem Ordner.
 
+Der Hardware-Prototyp verbindet einen FTMS-Trainer und optional einen separaten Bluetooth-Pulssensor. Er zeigt Ist-Leistung, bestätigte Soll-Leistung, Trittfrequenz und Puls. `src/ble/` enthält die Geräteanbindung, `src/main.tsx` den Testscreen.
+
+### Start auf iPhone oder iPad
+
+Voraussetzungen sind Node.js 22.18 oder neuer, Xcode 26 oder neuer und ein iPhone oder iPad mit iOS/iPadOS 15 oder neuer.
+
+```sh
+npm ci
+npm test
+npm run ios:sync
+npm run ios:open
 ```
+
+Im Xcode-Target **App** unter **Signing & Capabilities** dein Team auswählen, das gekoppelte Gerät als Ziel einstellen und mit **Run** starten. Beim ersten Bluetooth-Zugriff den Zugriff auf dem Gerät erlauben. Nach Änderungen an der Oberfläche oder Bluetooth-Logik erneut `npm run ios:sync` ausführen. `npm run dev` zeigt den Screen im Browser als Vorschau.
+
+### Test an der Rolle
+
+1. MyWhoosh und andere Trainer-Apps vollständig schließen. Den Suito‑T durch kurzes Treten wecken und bei Bedarf den Firmwarestand in Elite Upgrado nachsehen.
+2. Unter **Geräte** den Trainer suchen und verbinden. Falls die gefilterte Suche leer bleibt, **Alle BLE-Geräte suchen** probieren. Beim Treten Ist-Watt und Trittfrequenz prüfen. Im Bluetooth-Protokoll stehen erkannte GATT-Dienste, FTMS-Steuerfähigkeit und der gemeldete Leistungsbereich.
+3. **Steuerung freigeben** antippen und die FTMS-Bestätigung abwarten. Bei gleichmäßigem Treten die beiden passenden Sollwerte nacheinander antippen. Standard sind 100 und 130 W. Unter **Sollwerte anpassen** lassen sich beide Werte ändern. Für jeden Wechsel FTMS-Bestätigung und spürbare Widerstandsänderung getrennt prüfen. Anschließend **Stopp** antippen und Antwort sowie Verhalten der Rolle dokumentieren.
+4. An der fēnix **Herzfrequenz senden** starten und warten, bis die Uhr einen Pulswert anzeigt. Danach den Pulssensor in der App suchen und verbinden. Bleibt die Anzeige leer, den Hinweis im Pulsfeld und die Einträge zu `2A37` im **Bluetooth-Protokoll** festhalten. Die Übertragung an der Uhr beenden und kontrollieren, dass die Trainerverbindung bestehen bleibt.
+5. Die Bluetooth-Verbindung zur Rolle absichtlich unterbrechen, etwa durch Ausschalten der Rolle. **Verbindung verloren** sowie das Leeren der Trainerwerte prüfen. Nach dem Wiederverbinden das Bluetooth-Protokoll prüfen. Erst ein neuer Tipp auf **Steuerung freigeben** sendet die Steueranfrage. Erst ein anschließender Tipp auf einen Sollwert sendet wieder einen Leistungsbefehl.
+
+### Hardware-Abnahme
+
+| Prüfpunkt | Ergebnis |
+| --- | --- |
+| Datum, iPhone/iPad und Systemversion | 08.12.2026 · auf dem iPhone getestet |
+| Trainer und Firmware | Suito‑T · Firmware offen |
+| Erkannt und verbunden, plausible Watt und Trittfrequenz | Auf echter Hardware bestätigt |
+| ERG-Sollwerte | Auf echter Hardware einstellbar · Werte, FTMS-Ergebnis-Codes und Widerstandsänderung im Detail noch offen |
+| Stopp, FTMS-Ergebniscode und beobachtetes Verhalten | Offen |
+| Trainerabbruch sichtbar, erneute Freigabe und Sollwertwahl erforderlich | Offen |
+| fēnix-Modell, Live-Puls und Verhalten bei Pulsabbruch | fēnix 7 auf dem iPhone gefunden und verbunden. Beim ersten Versuch zeigte nur die Uhr einen Pulswert. Live-Puls beim erneuten Test in der App bestätigt. Verhalten bei Pulsabbruch noch offen. |
+| Zweiter Trainer, falls separat vorhanden | Offen |
+
+Phase 2 beginnt nach bestätigter ERG-Steuerung am Trainer. Die Pulsmessung kann separat geprüft werden.
+
+Wenn die fēnix 7 einen Puls anzeigt und die App weiterhin **Verbunden, keine Pulsdaten** meldet, lässt sich die BLE-Übertragung separat mit der Aktivität **Virtuelles Laufen** auf der Uhr prüfen. Garmin dokumentiert diesen Modus auch für die Übertragung der Herzfrequenz an Drittanbieter-Apps. [Garmin-Handbuch zur fēnix 7](https://www8.garmin.com/manuals/webhelp/GUID-C001C335-A8EC-4A41-AB0E-BAC434259F92/EN-AU/GUID-9F45EF2C-D6D5-4583-B4C6-A386743B650A.html)
+
+Die Paketformate und Ergebnis-Codes folgen den Spezifikationen für [Fitness Machine Service](https://www.bluetooth.com/specifications/specs/fitness-machine-service-1-0-1/) und [Heart Rate Service](https://www.bluetooth.com/specifications/specs/heart-rate-service-1-0/). Die iOS-Anbindung nutzt das [Capacitor BLE-Plugin](https://github.com/capacitor-community/bluetooth-le).
