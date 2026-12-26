@@ -48,7 +48,7 @@ function Devices({ state }: { state: BluetoothState }) {
             <div className={'flex min-w-0 flex-1 items-center justify-between gap-2 ' +
               (role === 'trainer' ? 'border-b border-white/15 pb-3.5' : 'pt-3.5')}>
               <div className="min-w-0">
-                <h3 className="font-bold">{title}</h3>
+                <h3 className="font-bold text-xl">{title}</h3>
                 <p className="truncate text-sm/4 text-muted">
                   {connected && <span className="mr-1.5 inline-block size-2.5 rounded-full bg-connected" />}
                   {connected && connection.device?.name || connectionLabels[connection.status]}
@@ -128,9 +128,9 @@ export function Home({ state, ftp, ftpValid, history, onFtp, onGenerate, onWorko
           {rides.map(({ workout, date, watts, demo, seconds }, index) => (
             <li key={index} className="flex min-h-14 items-center gap-2.5 px-4 py-2">
               <WorkoutProfile workout={workout} className="size-5 shrink-0 bg-black" />
-              <div className="min-w-0 flex-1 text-[11px]">
+              <div className="min-w-0 flex-1 text-sm">
                 <h3 className="truncate font-bold">{workout.name}</h3>
-                <p className="text-[10px] text-muted">
+                <p className="text-xs text-muted">
                   {date} · {seconds ? Math.ceil(seconds / 60) : workoutDuration(workout) / 60} min
                   {watts != null && ' · ' + watts + ' W'}{demo && ' · Demo'}
                 </p>
