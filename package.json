@@ -9,15 +9,17 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "ios:sync": "npm run build && cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "dependencies": {
-    "@capacitor-community/bluetooth-le": "^8.4.0",
-    "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^9.1.1",
-    "@capacitor/ios": "^9.1.1",
+    "@capacitor-community/bluetooth-le": "8.4.0",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@fontsource-variable/roboto": "^6.0.0",
     "@mui/material": "^9.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "react": "^19.3.1",

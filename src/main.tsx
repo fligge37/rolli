@@ -1,13 +1,10 @@
-import { Button } from "@mui/material"
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import "./index.css"
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { RolliApp } from './RolliApp'
+import './index.css'
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <div>
-      <Button variant="contained">Hello world</Button>
-      <span className="ml-8">Hello world</span>
-    </div>
+    <RolliApp />
   </StrictMode>,
 )

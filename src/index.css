@@ -1,1 +1,91 @@
 @import "tailwindcss";
+
+@custom-variant tablet (@media (min-width: 768px) and (min-height: 531px));
+
+@font-face {
+  font-family: Roboto;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: Roboto, system-ui, sans-serif;
+  --color-panel: #1c1c1e;
+  --color-muted: #909097;
+  --color-brand: #9c22c1;
+  --color-connected: #34c759;
+  --color-power: #f88f00;
+  --color-pulse: #ff383c;
+  --color-rpm: #ff8ac4;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    @apply bg-black text-white leading-[1.2];
+  }
+
+  main {
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+
+  button {
+    @apply cursor-pointer touch-manipulation transition-opacity active:opacity-65 disabled:cursor-default disabled:opacity-40;
+  }
+
+  :is(button, input):focus-visible {
+    @apply outline-2 outline-offset-2 outline-purple-300;
+  }
+}
+
+@layer components {
+  .panel { @apply rounded-2xl bg-panel p-4; }
+  .action { @apply inline-flex min-h-[35px] min-w-[102px] shrink-0 items-center justify-center rounded-xs bg-brand px-1.5 text-white; }
+  .choice { @apply min-h-10 rounded-xs bg-white/5 px-1 aria-pressed:bg-brand; }
+
+  .stat {
+    @apply flex min-h-[82px] min-w-0 flex-col justify-between gap-2 rounded-2xl bg-panel p-4 text-muted tablet:min-h-[110px] tablet:text-xl/6;
+  }
+
+  .power-card {
+    container-type: inline-size;
+    @apply text-white;
+  }
+  .power-reading { font-size: min(33cqi, 48px); }
+  .power-reading.compact { font-size: min(26cqi, 40px); }
+  .power-reading span { font-size: 0.42em; }
+  @media (min-width: 768px) and (min-height: 531px) {
+    .power-reading { font-size: min(33cqi, 64px); }
+    .power-reading span { font-size: 0.5em; }
+  }
+  .reading { @apply whitespace-nowrap text-sm/none tablet:text-xl/none; }
+  .reading strong { @apply text-2xl/none text-white tablet:text-4xl/none; }
+
+  .workout {
+    @apply flex min-h-[528px] flex-col gap-2.5;
+    height: calc(100vh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+    height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  }
+
+  @media (max-width: 379px), (min-width: 768px) and (max-width: 960px), (max-height: 740px) {
+    .stat { @apply min-h-[68px] gap-1 p-2.5 text-sm; }
+    .power-reading { font-size: min(33cqi, 40px); }
+    .reading { font-size: 12px; }
+    .reading strong { font-size: 21px; }
+  }
+
+  @media (orientation: landscape) and (max-height: 530px) {
+    .workout {
+      @apply grid min-h-[268px] grid-cols-[40%_1fr] grid-rows-[1fr_auto];
+    }
+    .timeline { @apply row-span-2 grid-cols-1; }
+    .stat { @apply p-2; }
+    .power-reading { font-size: min(33cqi, 30px); }
+    .stat div p, .reading { font-size: 10px; }
+    .stat div p strong, .reading strong { @apply text-base/5; }
+    .stat .reading strong { font-size: min(16px, 2.5vw); }
+  }
+}

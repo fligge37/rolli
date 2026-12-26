@@ -11,7 +11,18 @@ npm ci
 npm run dev
 ```
 
-Für die eigene Oberfläche stehen die [Bluetooth-Helfer](src/ble/README.md) für Rolle und Pulsgurt zur Verfügung.
+## Oberfläche
+
+Der Einstieg liegt in [RolliApp.tsx](src/RolliApp.tsx). Die App verwendet React, Tailwind und lokal eingebundenes Roboto. Die Farben und gemeinsamen Styles stehen in [index.css](src/index.css).
+
+- Auf der [Startseite](src/screens/Home.tsx) kannst du die FTP antippen und ändern. **Workout** öffnet den [Generator](src/screens/WorkoutSelector.tsx). Tagesform und Dauer bestimmen die Vorschau. Die Intervallpläne stehen in [workouts.ts](src/workouts.ts).
+- Mit **Workout öffnen** und ▶ startest du das [Training](src/screens/WorkoutScreen.tsx). Ohne verbundenes Gerät läuft eine gekennzeichnete Demo. In der iOS-App kommen die Messwerte von [Rolle und Pulsgurt](src/ble/README.md). Über **HFmax** kannst du deine maximale Herzfrequenz für die Pulszonen hinterlegen. Die Demo nutzt 190 bpm.
+- **INTERVAL** zählt die Restzeit des aktuellen Intervalls herunter. **TOTAL** zeigt die bisherige Trainingszeit.
+- Im [Diagramm](src/screens/WorkoutChart.tsx) zeigt die weiße Linie die aktuelle Zeit. Die Flächen zeigen die Sollleistung. Orange steht für gemessene Watt auf der linken Achse. Rot steht für den Puls und Rosa für die Trittfrequenz auf der rechten Achse. Halte den Finger auf den bisherigen Verlauf und ziehe ihn, um Einzelwerte abzulesen.
+- [ride.ts](src/ride.ts) verarbeitet pro Trainingssekunde einen Messpunkt. Nach drei Sekunden ohne frisches Signal bleibt die betreffende Kurve unterbrochen. Fehlende Werte zählen für den Durchschnitt nicht mit. Plus und Minus ändern die Sollleistung ab der aktuellen Position in Fünf-Prozent-Schritten. Die App sendet dabei keine ERG-Befehle.
+- Beim Verlassen speichert Rolli bis zu 30 Zusammenfassungen samt Trainingsplan lokal. **Wiederholen** verwendet den Plan mit der aktuellen FTP. Die Messkurven bleiben bis zum Verlassen des Trainings sichtbar.
+
+Zum Testen im Browser **Workout → Frisch → 20 Min. → Workout öffnen → ▶** wählen. Mit **⏭** kannst du zum nächsten Intervall springen. Die Logik prüfst du mit `npm test`, die Oberfläche mit `npm run lint` und `npm run build`. Für iOS im Ordner `rolli/` zuerst `npm run ios:sync` und dann `npm run ios:open` ausführen.
 
 ## Hardware-Prototyp · Phase 1
 
