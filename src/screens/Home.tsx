@@ -105,14 +105,14 @@ type HomeProps = {
 
 export function Home({ state, ftp, ftpValid, plans, onFtp, onGenerate, onWorkout }: HomeProps) {
   return (
-    <div className="mx-auto max-w-lg space-y-2.5">
-      <h1 className="sr-only">Rolli</h1>
+    <div className="page">
+      <h1 className="sr-only tablet:not-sr-only tablet:col-span-full tablet:text-3xl tablet:font-bold">Rolli</h1>
       <Devices state={state} />
-      <section className="panel flex items-center justify-between">
+      <section className="panel flex items-center justify-between tablet:flex-col tablet:items-stretch tablet:gap-4">
         <label className="cursor-text text-muted">
           FTP
-          <span className="mt-2 flex items-baseline leading-none gap-1.5 text-sm/none">
-            <input className="min-w-[3ch] text-2xl/6 font-bold text-white" style={{ width: Math.min(ftp.length, 4) + 'ch' }}
+          <span className="mt-2 flex items-baseline leading-none gap-1.5 text-sm/none tablet:text-xl">
+            <input className="min-w-[3ch] text-2xl/6 font-bold text-white tablet:text-5xl" style={{ width: Math.min(ftp.length, 4) + 'ch' }}
               inputMode="numeric" maxLength={4} value={ftp} aria-invalid={!ftpValid}
               onFocus={event => event.target.select()} onChange={event => onFtp(event.target.value)} />
             Watt
@@ -120,16 +120,16 @@ export function Home({ state, ftp, ftpValid, plans, onFtp, onGenerate, onWorkout
         </label>
         <button className="action" onClick={onGenerate} disabled={!ftpValid}>Workout</button>
       </section>
-      {!ftpValid && <p className="text-sm text-red-400" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
-      {plans.length > 0 && <section aria-labelledby="past-heading">
-        <h2 id="past-heading" className="mb-2.5 text-center text-muted">Vergangene Workouts</h2>
-        <ul className="divide-y divide-white/15 rounded-2xl bg-panel">
+      {!ftpValid && <p className="text-sm text-red-400 tablet:col-start-2" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
+      {plans.length > 0 && <section className="col-span-full" aria-labelledby="past-heading">
+        <h2 id="past-heading" className="mb-2.5 text-center text-muted tablet:my-4 tablet:text-left tablet:text-xl">Vergangene Workouts</h2>
+        <ul className="divide-y divide-white/15 rounded-2xl bg-panel tablet:grid tablet:gap-4 tablet:divide-y-0 tablet:bg-transparent tablet:lg:grid-cols-2">
           {plans.map((workout, index) => (
-            <li key={index} className="flex min-h-14 items-center gap-2.5 px-4 py-2">
-              <WorkoutProfile workout={workout} className="size-5 shrink-0 bg-black" />
-              <div className="min-w-0 flex-1 text-sm">
-                <h3 className="truncate font-bold">{workout.name}</h3>
-                <p className="text-xs text-muted">
+            <li key={index} className="flex min-h-14 items-center gap-2.5 px-4 py-2 tablet:gap-4 tablet:rounded-2xl tablet:bg-panel tablet:p-5 tablet:only:col-span-full">
+              <WorkoutProfile workout={workout} className="size-5 shrink-0 bg-black tablet:h-14 tablet:w-1/4 tablet:rounded" />
+              <div className="min-w-0 flex-1 text-sm tablet:text-lg">
+                <h3 className="truncate font-bold tablet:whitespace-normal tablet:wrap-anywhere">{workout.name}</h3>
+                <p className="text-xs text-muted tablet:text-sm">
                   {workoutDuration(workout) / 60} min · {workout.intervals.length} Intervalle
                 </p>
               </div>

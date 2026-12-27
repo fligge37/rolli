@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@custom-variant tablet (@media (min-width: 768px) and (min-height: 531px));
+@custom-variant tablet (@media (min-width: 744px) and (min-height: 531px));
 
 @font-face {
   font-family: Roboto;
@@ -42,9 +42,13 @@
 }
 
 @layer components {
+  .page {
+    @apply grid grid-cols-1 gap-2.5 tablet:grid-cols-2 tablet:gap-4;
+  }
   .panel { @apply rounded-2xl bg-panel p-4; }
-  .action { @apply inline-flex min-h-[35px] min-w-[102px] shrink-0 items-center justify-center rounded-xs bg-brand px-1.5 text-white; }
-  .choice { @apply min-h-10 rounded-xs bg-white/5 px-1 aria-pressed:bg-brand; }
+  .page .panel { @apply tablet:p-5; }
+  .action { @apply inline-flex min-h-[35px] min-w-[102px] shrink-0 items-center justify-center rounded-xs bg-brand px-1.5 text-white tablet:min-h-11 tablet:px-4; }
+  .choice { @apply min-h-10 rounded-xs bg-white/5 px-1 aria-pressed:bg-brand tablet:min-h-11; }
 
   .stat {
     @apply flex min-h-[82px] min-w-0 flex-col justify-between gap-2 rounded-2xl bg-panel p-4 text-muted tablet:min-h-[110px] tablet:text-xl/6;
@@ -57,7 +61,7 @@
   .power-reading { font-size: min(33cqi, 48px); }
   .power-reading.compact { font-size: min(26cqi, 40px); }
   .power-reading span { font-size: 0.42em; }
-  @media (min-width: 768px) and (min-height: 531px) {
+  @variant tablet {
     .power-reading { font-size: min(33cqi, 64px); }
     .power-reading span { font-size: 0.5em; }
   }
@@ -70,7 +74,7 @@
     height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
   }
 
-  @media (max-width: 379px), (min-width: 768px) and (max-width: 960px), (max-height: 740px) {
+  @media (max-width: 379px), (max-height: 740px) {
     .stat { @apply min-h-[68px] gap-1 p-2.5 text-sm; }
     .power-reading { font-size: min(33cqi, 40px); }
     .reading { font-size: 12px; }
@@ -78,6 +82,7 @@
   }
 
   @media (orientation: landscape) and (max-height: 530px) {
+    .page { @apply mx-auto max-w-lg; }
     .workout {
       @apply grid min-h-[268px] grid-cols-[40%_1fr] grid-rows-[1fr_auto];
     }

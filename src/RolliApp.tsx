@@ -62,7 +62,7 @@ export function RolliApp() {
   const openWorkout = (workout: Workout) => navigate({ name: 'workout', workout })
 
   return (
-    <main className="mx-auto max-w-[1194px] focus:outline-none" ref={main} tabIndex={-1}>
+    <main className="focus:outline-none" ref={main} tabIndex={-1}>
       {screen.name === 'home' && (
         <Home state={state} ftp={ftp} plans={plans} onFtp={updateFtp} ftpValid={validFtp(ftp)}
           onGenerate={() => navigate({ name: 'selector' })} onWorkout={openWorkout} />
