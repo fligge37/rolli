@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { durationOptions, makeWorkout, readinessOptions, intervalLabel, type Readiness, type Workout } from '../workouts'
-import { getWorkoutSuggestions, manageDeviceKey, usesDeviceKey } from '../workoutSuggestions'
+import { getWorkoutSuggestions, hasAppleWorkouts } from '../workoutSuggestions'
 import type { WorkoutSuggestion } from '../suggestionPlan'
 import type { PowerRange } from '../ble/protocol'
 import { Icon } from './icons'
@@ -15,31 +15,18 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
   const [suggestions, setSuggestions] = useState<WorkoutSuggestion[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [keyStatus, setKeyStatus] = useState('')
   const pending = useRef<AbortController | null>(null)
 
   useEffect(() => () => pending.current?.abort(), [])
 
   function reset() {
     pending.current?.abort()
-    setKeyStatus('')
     setLoading(false)
     setError('')
     setSuggestions([])
   }
 
-  async function editKey() {
-    setError('')
-    setKeyStatus('')
-    try {
-      setKeyStatus(await manageDeviceKey())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Schlüsselbund nicht verfügbar.')
-    }
-  }
-
   async function generate() {
-    setKeyStatus('')
     const controller = new AbortController()
     pending.current = controller
     setLoading(true)
@@ -89,28 +76,28 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
           ))}
         </div>
       </section>
-      <section className="panel col-span-full tablet:grid tablet:grid-cols-[1fr_auto] tablet:items-end tablet:gap-x-5">
-        <label className="block text-muted">
-          Trainingsziel (optional)
-          <input value={goal} maxLength={300} placeholder="z. B. längere Anstiege fahren"
-            className="mt-2 block min-h-11 w-full rounded-xs bg-white/5 px-3 text-white"
-            onChange={event => {
-              reset()
-              setGoal(event.target.value)
-            }} />
-        </label>
-        <p className="my-3 text-sm text-muted tablet:row-start-2 tablet:mb-0 tablet:self-center">Für KI-Vorschläge gehen Tagesform, Dauer und Ziel an OpenAI.</p>
-        <button className="action min-h-11 w-full tablet:col-start-2 tablet:row-start-1" disabled={loading} onClick={generate}>
-          {loading ? 'Vorschläge werden erstellt …' : suggestions.length ? '3 neue Vorschläge erstellen' : '3 KI-Vorschläge erstellen'}
-        </button>
-        {usesDeviceKey && (
-          <button className="mt-1 min-h-11 w-full text-sm text-purple-300" disabled={loading} onClick={editKey}>
-            API-Schlüssel verwalten
+      {hasAppleWorkouts ? (
+        <section className="panel col-span-full tablet:grid tablet:grid-cols-[1fr_auto] tablet:items-end tablet:gap-x-5">
+          <label className="block text-muted">
+            Trainingsziel (optional)
+            <input value={goal} maxLength={300} placeholder="z. B. längere Anstiege fahren"
+              className="mt-2 block min-h-11 w-full rounded-xs bg-white/5 px-3 text-white"
+              onChange={event => {
+                reset()
+                setGoal(event.target.value)
+              }} />
+          </label>
+          <p className="my-3 text-sm text-muted tablet:row-start-2 tablet:mb-0 tablet:self-center">
+            Apple Intelligence erstellt die Vorschläge direkt auf diesem Gerät.
+          </p>
+          <button className="action min-h-11 w-full tablet:col-start-2 tablet:row-start-1" disabled={loading} onClick={generate}>
+            {loading ? 'Vorschläge werden erstellt …' : suggestions.length ? '3 neue Vorschläge erstellen' : '3 KI-Vorschläge erstellen'}
           </button>
-        )}
-        {keyStatus && <p role="status" className="col-span-full text-sm text-muted">{keyStatus}</p>}
-        {error && <p role="alert" className="col-span-full mt-3 text-sm text-red-400">{error}</p>}
-      </section>
+          {error && <p role="alert" className="col-span-full mt-3 text-sm text-red-400">{error}</p>}
+        </section>
+      ) : (
+        <p className="col-span-full text-center text-sm text-muted">KI-Vorschläge sind in der App auf iPhone und iPad verfügbar.</p>
+      )}
       <h2 className="col-span-full text-center text-muted tablet:mt-4 tablet:text-left tablet:text-xl" aria-live="polite">
         {suggestions.length ? '3 Workout-Vorschläge' : 'Lokales Workout'}
       </h2>

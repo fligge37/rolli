@@ -10,8 +10,7 @@
     "preview": "vite preview",
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios",
-    "test": "node --experimental-strip-types --test test/*.test.mjs",
-    "api": "node --experimental-strip-types --env-file-if-exists=.env.local server/start.ts"
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "8.4.0",

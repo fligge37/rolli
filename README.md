@@ -21,35 +21,18 @@ Der Einstieg liegt in [RolliApp.tsx](src/RolliApp.tsx). Die App verwendet React,
 - Im [Diagramm](src/screens/WorkoutChart.tsx) zeigt die weiße Linie die aktuelle Zeit. Die Flächen zeigen die Sollleistung. Orange steht für gemessene Watt auf der linken Achse. Rot steht für den Puls und Rosa für die Trittfrequenz auf der rechten Achse. Halte den Finger auf den bisherigen Verlauf und ziehe ihn, um Einzelwerte abzulesen.
 - [ride.ts](src/ride.ts) verarbeitet pro Trainingssekunde einen Messpunkt. Nach drei Sekunden ohne frisches Signal bleibt die betreffende Kurve unterbrochen. Fehlende Werte zählen für den Durchschnitt nicht mit. Plus und Minus ändern die Sollleistung ab der aktuellen Position in Fünf-Prozent-Schritten.
 
-## Drei Workout-Vorschläge mit OpenAI
+## Drei Workout-Vorschläge mit Apple Intelligence
 
-### Privat auf iPhone und iPad
+1. Auf dem iPhone 15 Pro oder iPad Air M3 mindestens iOS bzw. iPadOS 26 installieren. Unter **Einstellungen → Apple Intelligence & Siri** Apple Intelligence aktivieren und den Modelldownload abwarten.
+2. Im Ordner `rolli/` mit `npm run ios:sync` die App aktualisieren und sie über Xcode auf dem Gerät starten.
+3. **Workout** öffnen, Tagesform und Dauer wählen. Als optionales Ziel zum Beispiel „Längere Anstiege fahren“ eingeben und **3 KI-Vorschläge erstellen** antippen.
+4. Eine der drei Karten über **Workout öffnen** auswählen und vor dem Start das Profil prüfen. Erst ▶ startet die Einheit.
 
-1. Im Ordner `rolli/` mit `npm run ios:sync` die App aktualisieren und über Xcode auf dem Gerät starten. Für den direkten Zugriff `VITE_WORKOUT_API_URL` weglassen.
-2. **Workout** öffnen, Tagesform und Dauer wählen und bei Bedarf ein Trainingsziel ergänzen. **3 KI-Vorschläge erstellen** antippen.
-3. Beim ersten Mal den vollständigen [OpenAI-API-Schlüssel](https://platform.openai.com/api-keys) eingeben und **Speichern und anfragen** wählen. Das pro Gerät einmal wiederholen. Die native App benötigt dafür weder eine `.env.local` noch einen laufenden Mac oder Rolli-Server.
-4. Eine der drei Karten über **Workout öffnen** auswählen. Erst ▶ startet die Einheit. Nach der Auswahl läuft das Training offline.
+Die Vorschläge entstehen ausschließlich auf dem Gerät und funktionieren nach dem Modelldownload offline. Im Browser und bei fehlender Modellverfügbarkeit bleibt das lokale Workout nutzbar.
 
-Unter **API-Schlüssel verwalten** kannst du den Schlüssel ersetzen oder von diesem Gerät entfernen. Entfernen widerruft ihn nicht bei OpenAI. Die [native Erweiterung](ios/App/App/OpenAIPlugin.swift) speichert den Schlüssel im lokalen iOS-Schlüsselbund und sendet Anfragen direkt an OpenAI. Der Schlüssel gelangt weder in JavaScript noch in die App-Dateien. Die Geräte synchronisieren ihn nicht miteinander.
+[getWorkoutSuggestions](src/workoutSuggestions.ts) übergibt Tagesform, Dauer und Ziel an [AppleWorkoutsPlugin.swift](ios/App/App/AppleWorkoutsPlugin.swift). Das Plugin erzeugt mit Apples [Foundation Models](https://developer.apple.com/documentation/foundationmodels/) drei Vorschläge mit Titel, Begründung und je 14 Intensitätsstufen von 0 bis 10.
 
-Der direkte Zugriff ist für die private Nutzung auf eigenen Geräten gedacht. Wer dein entsperrtes Gerät nutzt, kann damit kostenpflichtige Anfragen auslösen. Für eine Veröffentlichung empfiehlt [OpenAI einen eigenen Server](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
-
-### Im Browser auf dem Mac
-
-In `rolli/.env.local` neben `package.json` die Zeile `OPENAI_API_KEY=dein-schluessel` eintragen. Die Datei ist in Git ignoriert. Für den Schlüssel niemals das Präfix `VITE_` verwenden. `npm run dev` neu starten und die lokale Adresse im Browser öffnen. Vite stellt die API bei `dev` und `preview` auf demselben Rechner bereit.
-
-### Ablauf und Schnittstelle
-
-- [WorkoutSelector.tsx](src/screens/WorkoutSelector.tsx) ruft [getWorkoutSuggestions](src/workoutSuggestions.ts) auf. Eine Anfrage liefert drei Einträge mit `workout` und `reason`. Nur das gewählte `workout` geht an den Player. Bei einem Fehler bleibt das lokale Workout verfügbar.
-- [openai.ts](src/openai.ts) enthält den gemeinsamen Prompt und das JSON-Schema für [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses). Rolli verwendet `gpt-5.4-mini` mit `store: false`. Tagesform, Dauer und das optionale Ziel (maximal 300 Zeichen) gehen an OpenAI. FTP, Trainerdaten und Verlauf bleiben in der App.
-- [suggestionPlan.ts](src/suggestionPlan.ts) prüft drei unterschiedliche Profile mit je 14 FTP-Prozentwerten. Jeder Block dauert 5 % der Gesamtzeit. Rolli ergänzt 20 % Einrollen und 10 % Ausrollen. Die Obergrenzen für Müde, Bereit und Frisch liegen bei 62, 80 und 100 % FTP. Die App prüft die Wattwerte gegen den bekannten Leistungsbereich der Rolle.
-- Mit `npm test` lassen sich die Anfragewege, Validierung und Übergabe an den Player ohne API-Schlüssel prüfen. Zum Gerätetest einen Schlüssel speichern, einen Vorschlag öffnen, die App neu starten und erneut Vorschläge anfordern. Nach dem Entfernen muss die nächste Anfrage wieder die Schlüsseleingabe öffnen.
-
-### Optionaler eigener Server
-
-`npm run api` startet den [Node-Server](server/start.ts) auf `127.0.0.1:8787`. `POST /api/workout-suggestions` erwartet JSON wie `{"readiness":"steady","minutes":45,"goal":"Ausdauer"}`. Der Server hat keine Benutzeranmeldung. Nur hinter einem zugriffsgeschützten HTTPS-Proxy betreiben. Bei einer statischen Web-App den Pfad unter derselben Domain an den Node-Server weiterleiten und den ursprünglichen Host-Header beibehalten.
-
-Um den eigenen Server auch in der iOS-App zu verwenden, vor `npm run ios:sync` die vollständige Adresse als `VITE_WORKOUT_API_URL=https://dein-server.example/api/workout-suggestions` in `.env.local` setzen. Dann verwendet die App den Server und blendet die lokale Schlüsselverwaltung aus.
+[suggestionPlan.ts](src/suggestionPlan.ts) prüft die Profile und rechnet die Stufen auf den Bereich von 40 % FTP bis zur Obergrenze der gewählten Tagesform um. Für Müde, Bereit und Frisch liegen die Obergrenzen bei 62, 80 und 100 % FTP. Jeder Block dauert 5 % der Gesamtzeit. Rolli ergänzt 20 % Einrollen und 10 % Ausrollen und prüft die Wattwerte gegen den bekannten Leistungsbereich der Rolle.
 
 ## ERG auf der Rolle
 

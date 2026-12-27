@@ -3,10 +3,10 @@ import { durationOptions, readinessOptions, type Readiness, type Workout, type I
 export type SuggestionRequest = { readiness: Readiness; minutes: number; goal?: string }
 export type WorkoutSuggestion = { workout: Workout; reason: string }
 
-export const suggestionCount = 3
-export const mainBlocks = 14
-export const minPercent = 40
-export const maxPercent = { easy: 62, steady: 80, hard: 100 }
+const suggestionCount = 3
+const mainBlocks = 14
+const minPercent = 40
+const maxPercent = { easy: 62, steady: 80, hard: 100 }
 
 export function parseRequest(value: unknown): SuggestionRequest {
   if (value && typeof value === 'object') {
@@ -29,26 +29,28 @@ function label(value: unknown, limit: number) {
 
 type Plan = { name: string; reason: string; ftpPercent: number[] }
 
-export function parsePlans(value: unknown, readiness: Readiness): Plan[] {
-  const invalid = new Error('Keine drei unterschiedlichen, gültigen Vorschläge erhalten.')
+// Apple plant in relativen Stufen. Die Tagesform bestimmt die konkrete FTP-Obergrenze.
+export function parseApplePlans(value: unknown, readiness: Readiness): Plan[] {
+  const invalid = new Error('Apple Intelligence hat kein gültiges Intervallprofil geliefert.')
   if (!Array.isArray(value) || value.length !== suggestionCount) throw invalid
+  const span = maxPercent[readiness] - minPercent
   const profiles = new Set<string>()
   const titles = new Set<string>()
   return value.map(item => {
-    if (!item || typeof item !== 'object') throw invalid
+    const levels = item?.levels
+    if (!Array.isArray(levels) || levels.length !== mainBlocks) throw invalid
+    const ftpPercent = levels.map(level => {
+      if (!Number.isInteger(level) || level < 0 || level > 10) throw invalid
+      return minPercent + Math.round(level * span / 10)
+    })
     const name = label(item.name, 60)
     const reason = label(item.reason, 300)
-    const profile = item.ftpPercent
-    if (!Array.isArray(profile) || profile.length !== mainBlocks ||
-      !profile.every(p => Number.isInteger(p) && p >= minPercent && p <= maxPercent[readiness])) {
-      throw invalid
-    }
-    const key = profile.join(',')
+    const key = ftpPercent.join(',')
     const title = name.toLowerCase()
-    if (profiles.has(key) || titles.has(title)) throw invalid
+    if (profiles.has(key) || titles.has(title)) throw new Error('Keine drei unterschiedlichen Vorschläge erhalten.')
     profiles.add(key)
     titles.add(title)
-    return { name, reason, ftpPercent: profile }
+    return { name, reason, ftpPercent }
   })
 }
 

@@ -4,7 +4,7 @@ import Capacitor
 final class RolliViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WorkoutPlugin())
-        bridge?.registerPluginInstance(OpenAIPlugin())
+        bridge?.registerPluginInstance(AppleWorkoutsPlugin())
     }
 }
 
