@@ -2,8 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import { useState } from 'react'
 import { bluetooth } from '../ble'
 import type { BluetoothState, Role } from '../ble'
-import { previousWorkouts, workoutDuration } from '../workouts'
-import type { Ride, Workout } from '../workouts'
+import { workoutDuration } from '../workouts'
+import type { Workout } from '../workouts'
 import { Icon } from './icons'
 import { WorkoutProfile } from './WorkoutProfile'
 
@@ -97,14 +97,13 @@ type HomeProps = {
   state: BluetoothState
   ftp: string
   ftpValid: boolean
-  history: Ride[]
+  plans: Workout[]
   onFtp: (value: string) => void
   onGenerate: () => void
   onWorkout: (workout: Workout) => void
 }
 
-export function Home({ state, ftp, ftpValid, history, onFtp, onGenerate, onWorkout }: HomeProps) {
-  const rides = history.length ? history : previousWorkouts
+export function Home({ state, ftp, ftpValid, plans, onFtp, onGenerate, onWorkout }: HomeProps) {
   return (
     <div className="mx-auto max-w-lg space-y-2.5">
       <h1 className="sr-only">Rolli</h1>
@@ -122,17 +121,16 @@ export function Home({ state, ftp, ftpValid, history, onFtp, onGenerate, onWorko
         <button className="action" onClick={onGenerate} disabled={!ftpValid}>Workout</button>
       </section>
       {!ftpValid && <p className="text-sm text-red-400" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
-      <section aria-labelledby="past-heading">
+      {plans.length > 0 && <section aria-labelledby="past-heading">
         <h2 id="past-heading" className="mb-2.5 text-center text-muted">Vergangene Workouts</h2>
         <ul className="divide-y divide-white/15 rounded-2xl bg-panel">
-          {rides.map(({ workout, date, watts, demo, seconds }, index) => (
+          {plans.map((workout, index) => (
             <li key={index} className="flex min-h-14 items-center gap-2.5 px-4 py-2">
               <WorkoutProfile workout={workout} className="size-5 shrink-0 bg-black" />
               <div className="min-w-0 flex-1 text-sm">
                 <h3 className="truncate font-bold">{workout.name}</h3>
                 <p className="text-xs text-muted">
-                  {date} · {seconds ? Math.ceil(seconds / 60) : workoutDuration(workout) / 60} min
-                  {watts != null && ' · ' + watts + ' W'}{demo && ' · Demo'}
+                  {workoutDuration(workout) / 60} min · {workout.intervals.length} Intervalle
                 </p>
               </div>
               <button className="action border border-brand bg-transparent text-brand" disabled={!ftpValid}
@@ -140,8 +138,7 @@ export function Home({ state, ftp, ftpValid, history, onFtp, onGenerate, onWorko
             </li>
           ))}
         </ul>
-        {!history.length && <p className="mt-2 text-center text-xs text-muted">Beispieldaten</p>}
-      </section>
+      </section>}
     </div>
   )
 }

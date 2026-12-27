@@ -3,7 +3,7 @@ import { bluetooth } from './ble'
 import { Home } from './screens/Home'
 import { WorkoutScreen } from './screens/WorkoutScreen'
 import { WorkoutSelector } from './screens/WorkoutSelector'
-import type { Ride, Workout } from './workouts'
+import { rememberPlan, type Workout } from './workouts'
 
 type Screen =
   | { name: 'home' }
@@ -11,12 +11,14 @@ type Screen =
   | { name: 'workout'; workout: Workout }
 
 const ftpKey = 'rolli.ftp'
-const historyKey = 'rolli.history'
+const plansKey = 'rolli.plans'
 
-function loadHistory(): Ride[] {
+function loadPlans(): Workout[] {
   try {
-    const rides = JSON.parse(localStorage.getItem(historyKey) ?? '[]')
-    return Array.isArray(rides) ? rides : []
+    const saved = localStorage.getItem(plansKey)
+    const plans = saved ? JSON.parse(saved) : JSON.parse(localStorage.getItem('rolli.history') ?? '[]')
+      .map((ride: { workout: Workout }) => ride.workout)
+    return plans.reduceRight(rememberPlan, [])
   } catch {
     return []
   }
@@ -26,7 +28,7 @@ export function RolliApp() {
   const state = useSyncExternalStore(bluetooth.subscribe, bluetooth.getSnapshot)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [ftp, setFtp] = useState(() => localStorage.getItem(ftpKey) ?? '250')
-  const [history, setHistory] = useState(loadHistory)
+  const [plans, setPlans] = useState(loadPlans)
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -44,11 +46,15 @@ export function RolliApp() {
     if (validFtp(value)) localStorage.setItem(ftpKey, value)
   }
 
-  function exit(ride?: Ride) {
-    if (ride) {
-      const updated = [ride, ...history].slice(0, 30)
-      setHistory(updated)
-      localStorage.setItem(historyKey, JSON.stringify(updated))
+  function exit(workout?: Workout) {
+    if (workout) {
+      const updated = rememberPlan(plans, workout)
+      setPlans(updated)
+      try {
+        localStorage.setItem(plansKey, JSON.stringify(updated))
+      } catch {
+        window.alert('Der Plan bleibt nur bis zum Schließen der App verfügbar.')
+      }
     }
     navigate({ name: 'home' })
   }
@@ -58,7 +64,7 @@ export function RolliApp() {
   return (
     <main className="mx-auto max-w-[1194px] focus:outline-none" ref={main} tabIndex={-1}>
       {screen.name === 'home' && (
-        <Home state={state} ftp={ftp} history={history} onFtp={updateFtp} ftpValid={validFtp(ftp)}
+        <Home state={state} ftp={ftp} plans={plans} onFtp={updateFtp} ftpValid={validFtp(ftp)}
           onGenerate={() => navigate({ name: 'selector' })} onWorkout={openWorkout} />
       )}
       {screen.name === 'selector' && (

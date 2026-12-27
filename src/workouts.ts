@@ -36,13 +36,10 @@ export function makeWorkout(readiness: Readiness, minutes: number): Workout {
   }
 }
 
-export type Ride = { workout: Workout; date: string; watts?: number; seconds?: number; demo?: boolean }
-
-export const previousWorkouts: Ride[] = [
-  { workout: makeWorkout('hard', 40), date: '10. Dez.', watts: 181 },
-  { workout: makeWorkout('steady', 60), date: '8. Dez.', watts: 156 },
-  { workout: makeWorkout('easy', 30), date: '5. Dez.', watts: 128 },
-]
+export function rememberPlan(plans: Workout[], workout: Workout) {
+  const key = JSON.stringify(workout)
+  return [workout, ...plans.filter(plan => JSON.stringify(plan) !== key)].slice(0, 30)
+}
 
 export function workoutDuration(workout: Workout) {
   return workout.intervals.reduce((seconds, interval) => seconds + interval.seconds, 0)

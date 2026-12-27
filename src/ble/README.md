@@ -43,3 +43,13 @@ Die asynchronen Aufrufe melden den Ausgang über den Zustand. Beobachte bei der 
 - `state.log` enthält die letzten bis zu 100 Meldungen zur Geräteverbindung und zu Trainerbefehlen. Bei unerwartetem Verbindungsabbruch wechselt das betroffene Gerät auf `lost` und seine Messwerte werden geleert.
 
 Für den Hardwaretest auf iPhone oder iPad im Projektordner `npm run ios:sync` und `npm run ios:open` aufrufen. In Xcode auf dem Gerät starten und beim ersten Zugriff die Bluetooth-Berechtigung erteilen.
+
+## ERG während eines Workouts
+
+[WorkoutScreen.tsx](../screens/WorkoutScreen.tsx) erzeugt pro Training eine Instanz von [Erg](erg.ts). Der zweite Konstruktorparameter erhält Warnungen für die Statuszeile.
+
+- `erg.start(watts)` nur bei bewusstem Start oder Fortsetzen aufrufen. Bei gesperrter Steuerung fordert die Instanz zuerst die Freigabe an.
+- `erg.update(watts)` bei Änderungen von Sollleistung, Steuerfreigabe, Verbindung und bestätigtem Ziel aufrufen. Ein laufender Befehl wird abgewartet. Danach zählt das neueste Ziel. Die Schrittweite der Rolle wird berücksichtigt. Außerhalb des unterstützten Bereichs endet ERG mit einem Hinweis.
+- `await erg.stop()` verwirft vorgemerkte Ziele und wartet auf den Stopp einer angesteuerten Rolle. Ohne neue Startaktion werden keine weiteren Wattwerte gesendet. Während ERG aktiv ist, keine parallelen manuellen Befehle an den Control Point senden.
+
+Bei Verlust der Steuerung oder Verbindungsabbruch wird kein Sollwert automatisch erneut gesendet. Die simulierten Abläufe stehen in [erg.test.mjs](../../test/erg.test.mjs).

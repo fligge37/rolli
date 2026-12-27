@@ -377,7 +377,7 @@ export class BluetoothController {
     });
   }
 
-  async setPower(watts: number) {
+  async setPower(watts: number, stillRequested = () => true) {
     if (this.state.control !== 'ready' || !validPower(watts, this.state.range)) return;
     await this.runCommand(`${watts} W werden angefordert …`, async (send, session) => {
       if (!session.running) {
@@ -391,6 +391,8 @@ export class BluetoothController {
         }
         session.running = true;
       }
+      // A pause or new target can supersede this request during Start/Resume.
+      if (!stillRequested()) return {};
       await send(targetPower(watts), `Set Target Power · ${watts} W`);
       return { target: watts, feedback: { text: `${watts} W vom Trainer bestätigt (0x01).` } };
     });
@@ -403,6 +405,9 @@ export class BluetoothController {
       session.running = false;
       return { target: undefined, feedback: { text: 'Stopp vom Trainer bestätigt (0x01).' } };
     });
+    if (this.state.feedback?.error && this.state.control === 'ready') {
+      this.update({ control: 'reconnect' });
+    }
   }
 
   private async runCommand(

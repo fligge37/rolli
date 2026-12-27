@@ -20,6 +20,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource-variable/roboto": "^6.0.0",
+    "@garmin/fitsdk": "21.223.0",
     "@mui/material": "^9.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "react": "^19.3.1",

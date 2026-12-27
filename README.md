@@ -19,10 +19,36 @@ Der Einstieg liegt in [RolliApp.tsx](src/RolliApp.tsx). Die App verwendet React,
 - Mit **Workout öffnen** und ▶ startest du das [Training](src/screens/WorkoutScreen.tsx). Ohne verbundenes Gerät läuft eine gekennzeichnete Demo. In der iOS-App kommen die Messwerte von [Rolle und Pulsgurt](src/ble/README.md). Über **HFmax** kannst du deine maximale Herzfrequenz für die Pulszonen hinterlegen. Die Demo nutzt 190 bpm.
 - **INTERVAL** zählt die Restzeit des aktuellen Intervalls herunter. **TOTAL** zeigt die bisherige Trainingszeit.
 - Im [Diagramm](src/screens/WorkoutChart.tsx) zeigt die weiße Linie die aktuelle Zeit. Die Flächen zeigen die Sollleistung. Orange steht für gemessene Watt auf der linken Achse. Rot steht für den Puls und Rosa für die Trittfrequenz auf der rechten Achse. Halte den Finger auf den bisherigen Verlauf und ziehe ihn, um Einzelwerte abzulesen.
-- [ride.ts](src/ride.ts) verarbeitet pro Trainingssekunde einen Messpunkt. Nach drei Sekunden ohne frisches Signal bleibt die betreffende Kurve unterbrochen. Fehlende Werte zählen für den Durchschnitt nicht mit. Plus und Minus ändern die Sollleistung ab der aktuellen Position in Fünf-Prozent-Schritten. Die App sendet dabei keine ERG-Befehle.
-- Beim Verlassen speichert Rolli bis zu 30 Zusammenfassungen samt Trainingsplan lokal. **Wiederholen** verwendet den Plan mit der aktuellen FTP. Die Messkurven bleiben bis zum Verlassen des Trainings sichtbar.
+- [ride.ts](src/ride.ts) verarbeitet pro Trainingssekunde einen Messpunkt. Nach drei Sekunden ohne frisches Signal bleibt die betreffende Kurve unterbrochen. Fehlende Werte zählen für den Durchschnitt nicht mit. Plus und Minus ändern die Sollleistung ab der aktuellen Position in Fünf-Prozent-Schritten.
 
-Zum Testen im Browser **Workout → Frisch → 20 Min. → Workout öffnen → ▶** wählen. Mit **⏭** kannst du zum nächsten Intervall springen. Die Logik prüfst du mit `npm test`, die Oberfläche mit `npm run lint` und `npm run build`. Für iOS im Ordner `rolli/` zuerst `npm run ios:sync` und dann `npm run ios:open` ausführen.
+## ERG auf der Rolle
+
+1. In der iOS-App zuerst die Rolle verbinden und die FTP prüfen. Bei einer kompatiblen FTMS-Rolle ist **ERG beim Start an** voreingestellt. Antippen schaltet ERG für den nächsten Start oder das Fortsetzen um.
+2. Erst ▶ fordert die Steuerung an. Die Statuszeile zeigt die von der Rolle bestätigte Leistung. Der Trainingsplan steuert Rampen, Intervallwechsel, Überspringen und ±. Die Rolle kann in ganzen Watt oder größeren Schritten regeln.
+3. Pause, Stopp und das reguläre Ende lösen einen FTMS-Stopp aus. Während des Trainings bleibt das iPhone wach. Wenn die App in den Hintergrund wechselt, versucht sie zu pausieren. Für den Hardwaretest im Vordergrund bleiben.
+4. Bei einer Ablehnung oder einem Verbindungsverlust kann die Aufzeichnung ohne ERG weiterlaufen. Bei fehlender Stoppbestätigung die Rolle prüfen. Falls „Rolle neu verbinden“ erscheint, zuerst exportieren und dann auf der Startseite neu verbinden. Die App startet die Rolle nach einem Abbruch nicht selbstständig neu.
+
+Die Anbindung steht in [erg.ts](src/ble/erg.ts). Hinweise zur Schnittstelle stehen in der [Bluetooth-Dokumentation](src/ble/README.md).
+
+## Export und Wiederholen
+
+Nach dem letzten Intervall oder über ■ kannst du **FIT exportieren** wählen. Im Browser wird die Datei heruntergeladen. Auf dem iPhone öffnet sich der Teilen-Dialog. Die Datei enthält Indoor-Radfahren, Startzeit, aktive Zeit, Pausen und die verfügbaren Messwerte für Watt, Puls und Trittfrequenz. Demo-Dateien sind im Namen gekennzeichnet.
+
+- [Strava](https://www.strava.com/upload/select) nimmt die FIT-Datei über „Aktivität hochladen“ im Web an.
+- [Garmin Connect](https://connect.garmin.com/modern/import-data) nimmt sie über „Daten importieren“ im Web an.
+- [Suunto](https://www.suunto.com/Support/faq-articles/suunto-app/what-files-can-i-import-to-the-suunto-app/) benötigt für Trainingsdateien einen Partnerdienst. Auf iOS kannst du die Datei in RunGap öffnen und die Aktivität über „Share“ an dein verbundenes Suunto-Konto senden. Laut [RunGap](https://rungap.zendesk.com/hc/en-us/articles/360019914514-Using-Suunto-App-with-RunGap) ist dafür das kostenpflichtige „Swag Bag“ nötig. [RunGap unterstützt auch Strava und Garmin Connect](https://rungap.zendesk.com/hc/en-us/articles/25622936522130-Supported-Services).
+
+Rolli hat keine Kontoverknüpfung und lädt nichts automatisch hoch. Bei abgebrochenem Teilen kannst du es erneut versuchen. Prüfe den Export vor der Rückkehr zur Übersicht. Danach ist ein erneuter Export dieser Fahrt aus Rolli nicht mehr möglich. Die iOS-App löscht ihre temporäre Kopie nach dem Teilen. Selbst gespeicherte Dateien bleiben am gewählten Ziel.
+
+Für **Wiederholen** merkt sich Rolli unter `rolli.plans` bis zu 30 unterschiedliche Pläne, jeweils mit Intervallen und Dauer. Wiederholen verwendet deine aktuelle FTP. Alte Einträge unter `rolli.history` bleiben unberührt und liefern beim Umstieg die bisherigen Pläne. Neue Fahrten speichern keine Messwerte oder Zusammenfassungen im Verlauf.
+
+[recording.ts](src/recording.ts) erfasst die Zeit unabhängig von übersprungenen Intervallen. [fit.ts](src/fit.ts) erzeugt die Aktivitätsdatei mit dem Garmin FIT SDK. [export.ts](src/export.ts) startet den Download oder übergibt die Datei an das [iOS-Plugin](ios/App/App/WorkoutPlugin.swift).
+
+## Testen
+
+Im Browser **Workout → Frisch → 20 Min. → Workout öffnen → ▶** wählen. Mit **⏭** kannst du zum nächsten Intervall springen. Mit ■ vorzeitig stoppen, die Demo exportieren, zur Übersicht zurückkehren, neu laden und den Plan wiederholen. Die Tests unter `npm test` simulieren eine FTMS-Rolle und lesen die erzeugten Dateien mit dem FIT SDK ein. Für die Oberfläche `npm run lint` und `npm run build` verwenden. Für iOS im Ordner `rolli/` zuerst `npm run ios:sync` und dann `npm run ios:open` ausführen.
+
+Auf dem iPhone mit dem Suito-T noch prüfen, ob bestätigte Sollwerte und Widerstand bei ±, Intervallwechsel, Pause und Ende zusammenpassen. Anschließend den iOS-Export und den Import beim gewünschten Dienst testen.
 
 ## Hardware-Prototyp · Phase 1
 
