@@ -47,7 +47,7 @@ In `rolli/.env.local` neben `package.json` die Zeile `OPENAI_API_KEY=dein-schlue
 
 ### Optionaler eigener Server
 
-`npm run api` startet den [Node-Server](server/start.ts) auf `127.0.0.1:8787`. `POST /api/workout-suggestions` erwartet JSON wie `{"readiness":"steady","minutes":40,"goal":"Ausdauer"}`. Der Server hat keine Benutzeranmeldung. Nur hinter einem zugriffsgeschützten HTTPS-Proxy betreiben. Bei einer statischen Web-App den Pfad unter derselben Domain an den Node-Server weiterleiten und den ursprünglichen Host-Header beibehalten.
+`npm run api` startet den [Node-Server](server/start.ts) auf `127.0.0.1:8787`. `POST /api/workout-suggestions` erwartet JSON wie `{"readiness":"steady","minutes":45,"goal":"Ausdauer"}`. Der Server hat keine Benutzeranmeldung. Nur hinter einem zugriffsgeschützten HTTPS-Proxy betreiben. Bei einer statischen Web-App den Pfad unter derselben Domain an den Node-Server weiterleiten und den ursprünglichen Host-Header beibehalten.
 
 Um den eigenen Server auch in der iOS-App zu verwenden, vor `npm run ios:sync` die vollständige Adresse als `VITE_WORKOUT_API_URL=https://dein-server.example/api/workout-suggestions` in `.env.local` setzen. Dann verwendet die App den Server und blendet die lokale Schlüsselverwaltung aus.
 

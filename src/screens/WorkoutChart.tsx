@@ -60,7 +60,8 @@ function draw(canvas: HTMLCanvasElement, { workout, ftp, changes, elapsed, sampl
   ctx.textAlign = 'center'
   ctx.setLineDash([3, 5])
   const minutes = total / 60
-  for (let m = 0; m <= minutes; m += minutes <= 30 ? 5 : 10) {
+  const minuteStep = minutes <= 30 ? 5 : minutes === 45 || minutes === 90 ? 15 : 10
+  for (let m = 0; m <= minutes; m += minuteStep) {
     const pos = x(m * 60)
     ctx.fillText(m + '′', pos, bottom + 17)
     ctx.beginPath()

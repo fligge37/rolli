@@ -8,7 +8,7 @@ import { parsePlans, parseRequest, toSuggestion } from '../src/suggestionPlan.ts
 import { readinessOptions, workoutDuration } from '../src/workouts.ts'
 import { targetWatts } from '../src/ride.ts'
 
-const request = { readiness: 'steady', minutes: 40, goal: 'Ausdauer' }
+const request = { readiness: 'steady', minutes: 45, goal: 'Ausdauer' }
 
 function plans() {
   return [58, 60, 62].map(p => ({
@@ -48,19 +48,20 @@ test('Eine Anfrage liefert drei geprüfte Pläne ohne FTP, Trainerdaten oder Sch
   assert.equal(calls[0].headers.Authorization, undefined)
   assert.equal(calls[1].url, 'https://api.openai.com/v1/responses')
   assert.equal(calls[1].headers.Authorization, 'Bearer test-key')
-  assert.deepEqual(JSON.parse(calls[1].body.input), { ...request, blockSeconds: 120 })
+  assert.deepEqual(JSON.parse(calls[1].body.input), { ...request, blockSeconds: 135 })
   assert.equal(calls[1].body.store, false)
   const schema = calls[1].body.text.format.schema.properties.suggestions
   assert.equal(schema.minItems, 3)
   assert.equal(schema.maxItems, 3)
   assert.equal(suggestions.length, 3)
   assert.equal(suggestions[1].reason, 'Gleichmäßig rollen')
-  assert.equal(targetWatts(suggestions[1].workout, 480, 250), 150)
+  assert.equal(targetWatts(suggestions[1].workout, 540, 250), 150)
 })
 
 test('Alle Dauern stimmen auf die Sekunde, identische Blöcke werden zusammengefasst', () => {
   for (const { value } of readinessOptions) {
-    for (const minutes of [20, 30, 40, 60]) {
+    for (const minutes of [20, 30, 45, 60, 90]) {
+      assert.equal(parseRequest({ readiness: value, minutes }).minutes, minutes)
       const profiles = plans()
       profiles[0].ftpPercent[0] = 50
       const [plan] = parsePlans(profiles, value)
@@ -75,7 +76,7 @@ test('Alle Dauern stimmen auf die Sekunde, identische Blöcke werden zusammengef
 
 test('Fehler bei Eingaben oder fehlendem Schlüssel lösen keinen OpenAI-Aufruf aus', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unerwartete Anfrage') })
-  for (const bad of [{ readiness: 'super' }, { minutes: 0 }, { goal: 'x'.repeat(301) }]) {
+  for (const bad of [{ readiness: 'super' }, { minutes: 0 }, { minutes: 40 }, { goal: 'x'.repeat(301) }]) {
     assert.equal((await post({ ...request, ...bad })).status, 400)
   }
   assert.equal((await post(request, '')).status, 503)

@@ -2,6 +2,8 @@ export type Readiness = 'easy' | 'steady' | 'hard'
 export type Interval = { name: string; seconds: number; ftp: number; from?: number }
 export type Workout = { name: string; intervals: Interval[] }
 
+export const durationOptions: readonly number[] = [20, 30, 45, 60, 90]
+
 export const readinessOptions: { value: Readiness; label: string; detail: string }[] = [
   { value: 'easy', label: 'Müde', detail: 'Locker rollen' },
   { value: 'steady', label: 'Bereit', detail: 'Grundlage trainieren' },

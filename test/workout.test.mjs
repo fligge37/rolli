@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { average, demoSample, sampleAt, targetWatts } from '../src/ride.ts'
-import { intervalAt, makeWorkout, powerZone, readinessOptions, workoutDuration } from '../src/workouts.ts'
+import { durationOptions, intervalAt, makeWorkout, powerZone, readinessOptions, workoutDuration } from '../src/workouts.ts'
 
 test('Alle Pläne haben die gewählte Dauer und wechseln genau an der Intervallgrenze', () => {
   for (const { value } of readinessOptions) {
-    for (const minutes of [20, 30, 40, 60]) {
+    for (const minutes of durationOptions) {
       const plan = makeWorkout(value, minutes)
       assert.equal(workoutDuration(plan), 60 * minutes)
       let at = 0

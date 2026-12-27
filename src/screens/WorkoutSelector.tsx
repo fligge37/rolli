@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { makeWorkout, readinessOptions, intervalLabel, type Readiness, type Workout } from '../workouts'
+import { durationOptions, makeWorkout, readinessOptions, intervalLabel, type Readiness, type Workout } from '../workouts'
 import { getWorkoutSuggestions, manageDeviceKey, usesDeviceKey } from '../workoutSuggestions'
 import type { WorkoutSuggestion } from '../suggestionPlan'
 import type { PowerRange } from '../ble/protocol'
@@ -10,7 +10,7 @@ type Props = { ftp: number; range?: PowerRange; onBack: () => void; onWorkout: (
 
 export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
   const [readiness, setReadiness] = useState<Readiness>('steady')
-  const [minutes, setMinutes] = useState(40)
+  const [minutes, setMinutes] = useState(45)
   const [goal, setGoal] = useState('')
   const [suggestions, setSuggestions] = useState<WorkoutSuggestion[]>([])
   const [loading, setLoading] = useState(false)
@@ -79,9 +79,9 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
       </section>
       <section className="panel" aria-labelledby="duration">
         <h2 id="duration" className="mb-4 text-muted">Dauer</h2>
-        <div className="grid grid-cols-4 gap-2">
-          {[20, 30, 40, 60].map(option => (
-            <button key={option} className="choice text-sm" aria-pressed={minutes === option}
+        <div className="grid grid-cols-5 gap-2 max-[375px]:gap-1">
+          {durationOptions.map(option => (
+            <button key={option} className="choice text-sm max-[375px]:text-xs" aria-pressed={minutes === option}
               onClick={() => {
                 if (option !== minutes) reset()
                 setMinutes(option)

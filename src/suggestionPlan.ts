@@ -1,4 +1,4 @@
-import { readinessOptions, type Readiness, type Workout, type Interval } from './workouts.ts'
+import { durationOptions, readinessOptions, type Readiness, type Workout, type Interval } from './workouts.ts'
 
 export type SuggestionRequest = { readiness: Readiness; minutes: number; goal?: string }
 export type WorkoutSuggestion = { workout: Workout; reason: string }
@@ -12,7 +12,7 @@ export function parseRequest(value: unknown): SuggestionRequest {
   if (value && typeof value === 'object') {
     const { readiness, minutes, goal } = value as Partial<SuggestionRequest>
     const option = readinessOptions.find(item => item.value === readiness)
-    if (option && typeof minutes === 'number' && [20, 30, 40, 60].includes(minutes) &&
+    if (option && typeof minutes === 'number' && durationOptions.includes(minutes) &&
       (goal === undefined || (typeof goal === 'string' && goal.length <= 300))) {
       return { readiness: option.value, minutes, goal: goal?.trim() || undefined }
     }
