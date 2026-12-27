@@ -17,6 +17,8 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		D032B6832FE993A70072D4E8 /* WorkoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032B6822FE993A50072D4E8 /* WorkoutPlugin.swift */; };
+		D032B7532FE993A70072D4E8 /* StravaAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032B7522FE993A50072D4E8 /* StravaAPI.swift */; };
+		D032B7632FE993A70072D4E8 /* StravaPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032B7622FE993A50072D4E8 /* StravaPlugin.swift */; };
 		D032B7032FE993A70072D4E8 /* AppleWorkoutsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D032B7022FE993A50072D4E8 /* AppleWorkoutsPlugin.swift */; };
 /* End PBXBuildFile section */
 
@@ -32,6 +34,8 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		D032B6822FE993A50072D4E8 /* WorkoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPlugin.swift; sourceTree = "<group>"; };
+		D032B7522FE993A50072D4E8 /* StravaAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StravaAPI.swift; sourceTree = "<group>"; };
+		D032B7622FE993A50072D4E8 /* StravaPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StravaPlugin.swift; sourceTree = "<group>"; };
 		D032B7022FE993A50072D4E8 /* AppleWorkoutsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWorkoutsPlugin.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -70,6 +74,8 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				D032B6822FE993A50072D4E8 /* WorkoutPlugin.swift */,
+				D032B7522FE993A50072D4E8 /* StravaAPI.swift */,
+				D032B7622FE993A50072D4E8 /* StravaPlugin.swift */,
 				D032B7022FE993A50072D4E8 /* AppleWorkoutsPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -167,6 +173,8 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				D032B6832FE993A70072D4E8 /* WorkoutPlugin.swift in Sources */,
+				D032B7532FE993A70072D4E8 /* StravaAPI.swift in Sources */,
+				D032B7632FE993A70072D4E8 /* StravaPlugin.swift in Sources */,
 				D032B7032FE993A70072D4E8 /* AppleWorkoutsPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

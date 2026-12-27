@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { exportFit } from '../export'
+import { exportFit, exportStrava, hasStrava } from '../export'
 import type { Recording, RecordedSample } from '../recording'
 
 type Props = {
@@ -13,12 +13,13 @@ type Props = {
 }
 
 export function WorkoutExport({ recording, samples, demo, warning, stopping, onExit, onBack }: Props) {
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'fit' | 'strava' | null>(null)
   const [message, setMessage] = useState('')
   const [exported, setExported] = useState(false)
+  const [strava, setStrava] = useState<'ready' | 'pending' | 'uploaded'>('ready')
 
   async function share() {
-    setBusy(true)
+    setBusy('fit')
     try {
       const result = await exportFit(recording, samples, demo)
       if (result === 'abgebrochen') {
@@ -30,7 +31,28 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
     } catch {
       setMessage('Export fehlgeschlagen. Die Messwerte sind noch da. Bitte versuche es erneut.')
     } finally {
-      setBusy(false)
+      setBusy(null)
+    }
+  }
+
+  async function sendToStrava() {
+    setBusy('strava')
+    setMessage('')
+    try {
+      const { status } = await exportStrava(recording, samples, demo)
+      if (status === 'uploaded' || status === 'pending') setStrava(status)
+      if (status === 'uploaded') setExported(true)
+      setMessage({
+        connected: 'Strava verbunden. Demos werden nicht hochgeladen.',
+        removed: 'Strava-Zugang von diesem Gerät entfernt.',
+        cancelled: 'Abgebrochen. Keine Fahrt gesendet.',
+        pending: 'Strava verarbeitet die Fahrt noch. Du kannst den Status erneut prüfen.',
+        uploaded: 'Fahrt auf Strava gespeichert.',
+      }[status])
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Strava ist gerade nicht erreichbar.')
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -44,18 +66,25 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
         <p>Rolli merkt sich nur den Trainingsplan. Exportiere die Messwerte, bevor du zur Übersicht zurückkehrst.</p>
       </div>
       <div className="space-y-4">
-        <button className="action min-h-11 w-full" disabled={busy || stopping} onClick={share}>
+        <button className="action min-h-11 w-full" disabled={!!busy || stopping} onClick={share}>
           {demo ? 'Demo als FIT exportieren' : 'FIT exportieren'}
         </button>
+        {hasStrava && (
+          <button className="choice min-h-11 w-full" disabled={!!busy || stopping || strava === 'uploaded'}
+            onClick={sendToStrava}>
+            {busy === 'strava' ? 'Strava …' : demo ? 'Strava einrichten' :
+              strava === 'uploaded' ? 'Auf Strava gespeichert' :
+                strava === 'pending' ? 'Strava-Status prüfen' : 'Auf Strava hochladen'}
+          </button>
+        )}
         {message && <p role="status">{message}</p>}
         <p className="text-sm text-muted">
-          Strava und Garmin Connect nehmen die Datei im Web an. Auf dem iPhone kannst du sie mit RunGap
-          an Suunto, Strava und Garmin Connect senden. Dafür brauchst du das kostenpflichtige „Swag Bag“.
+          Die FIT-Datei kannst du bei Garmin Connect, Suunto und Strava im Web hochladen.
         </p>
-        <button className="choice w-full" disabled={busy || stopping} onClick={onExit}>
+        <button className="choice w-full" disabled={!!busy || stopping} onClick={onExit}>
           {exported ? 'Zur Übersicht' : 'Ohne Export zur Übersicht'}
         </button>
-        {onBack && <button className="min-h-11 w-full text-purple-300" disabled={busy || stopping} onClick={onBack}>
+        {onBack && <button className="min-h-11 w-full text-purple-300" disabled={!!busy || stopping} onClick={onBack}>
           Zurück zum pausierten Workout
         </button>}
       </div>

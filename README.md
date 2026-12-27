@@ -47,11 +47,27 @@ Die Anbindung steht in [erg.ts](src/ble/erg.ts). Hinweise zur Schnittstelle steh
 
 Nach dem letzten Intervall oder über ■ kannst du **FIT exportieren** wählen. Im Browser wird die Datei heruntergeladen. Auf dem iPhone öffnet sich der Teilen-Dialog. Die Datei enthält Indoor-Radfahren, Startzeit, aktive Zeit, Pausen und die verfügbaren Messwerte für Watt, Puls und Trittfrequenz. Demo-Dateien sind im Namen gekennzeichnet.
 
-- [Strava](https://www.strava.com/upload/select) nimmt die FIT-Datei über „Aktivität hochladen“ im Web an.
-- [Garmin Connect](https://connect.garmin.com/modern/import-data) nimmt sie über „Daten importieren“ im Web an.
-- [Suunto](https://www.suunto.com/Support/faq-articles/suunto-app/what-files-can-i-import-to-the-suunto-app/) benötigt für Trainingsdateien einen Partnerdienst. Auf iOS kannst du die Datei in RunGap öffnen und die Aktivität über „Share“ an dein verbundenes Suunto-Konto senden. Laut [RunGap](https://rungap.zendesk.com/hc/en-us/articles/360019914514-Using-Suunto-App-with-RunGap) ist dafür das kostenpflichtige „Swag Bag“ nötig. [RunGap unterstützt auch Strava und Garmin Connect](https://rungap.zendesk.com/hc/en-us/articles/25622936522130-Supported-Services).
+Die Datei kannst du auf den Webseiten von [Garmin Connect](https://connect.garmin.com/app/import-data), [Suunto](https://fit.suunto.com/) und [Strava](https://www.strava.com/upload/select) importieren. **FIT exportieren** funktioniert unabhängig von der Strava-Verbindung und löst selbst keinen Upload aus. Prüfe den Export vor der Rückkehr zur Übersicht. Danach kannst du die Fahrt nicht erneut aus Rolli exportieren.
 
-Rolli hat keine Kontoverknüpfung und lädt nichts automatisch hoch. Bei abgebrochenem Teilen kannst du es erneut versuchen. Prüfe den Export vor der Rückkehr zur Übersicht. Danach ist ein erneuter Export dieser Fahrt aus Rolli nicht mehr möglich. Die iOS-App löscht ihre temporäre Kopie nach dem Teilen. Selbst gespeicherte Dateien bleiben am gewählten Ziel.
+### Strava auf dem iPhone oder iPad
+
+1. Melde dich auf [strava.com/settings/api](https://www.strava.com/settings/api) an und registriere deine eigene App. Trage bei **Authorization Callback Domain** nur `localhost` ein. Bei Bedarf kannst du das [App-Icon](ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png) verwenden. [Strava](https://developers.strava.com/docs/getting-started/) setzt für die Registrierung ein Abo voraus und lässt bei neuen Apps zunächst nur das eigene Konto zu.
+2. Rolli über Xcode auf dem Gerät starten. Zum Einrichten reicht eine kurze Demo ohne Sensoren. Nach ■ auf **Strava einrichten** tippen. Gib die **Client ID** und das **Client Secret** im nativen Dialog ein und erlaube den Upload von Aktivitäten. Die Demo wird dabei nicht gesendet. Du kannst die Einrichtung auch beim ersten echten Upload erledigen.
+3. Am Ende einer echten Fahrt **Auf Strava hochladen** wählen. Prüfe den Kontonamen und bestätige mit **Hochladen**. Rolli übermittelt die FIT-Datei einschließlich der aufgezeichneten Messwerte direkt an Strava. Die Sichtbarkeit richtet sich nach deinen Strava-Einstellungen. Warte auf **Auf Strava gespeichert**. Falls **Strava-Status prüfen** erscheint, fragt Rolli den laufenden Upload erneut ab.
+4. Über **FIT exportieren** kannst du dieselbe Fahrt zusätzlich für Garmin sichern. Wer nur Suunto nutzt, wählt einfach **FIT exportieren** und lässt Strava aus. Bei unklarer Rückmeldung vor einem erneuten Versuch erst auf Strava prüfen, ob die Fahrt schon vorhanden ist.
+
+**Verbindung entfernen** geht über **Strava einrichten** bei einer Demo oder den Bestätigungsdialog einer echten Fahrt. Wähle **Zugang vom Gerät entfernen**. Damit löschst du die lokalen Zugangsdaten. Die Freigabe bei Strava kannst du separat unter [Meine Apps](https://www.strava.com/settings/apps) widerrufen.
+
+Der Einstieg für beide Wege liegt in [export.ts](src/export.ts). [StravaPlugin.swift](ios/App/App/StravaPlugin.swift) speichert die App-Zugangsdaten und Tokens im lokalen iOS-Schlüsselbund des entsperrten Geräts. [StravaAPI.swift](ios/App/App/StravaAPI.swift) nutzt [OAuth mit activity:write](https://developers.strava.com/docs/authentication/) und den [FIT-Upload](https://developers.strava.com/docs/uploads/). Die Rückleitung über `de.floriangeiger.rolli://localhost/strava` erfolgt über die iOS-Anmeldesitzung. Es muss kein Server auf dem Mac laufen. Die Zugangsdaten gehören weder in die WebView noch in die Projektdateien. Für die private Nutzung richtest du jedes Gerät einzeln ein. Wer dein entsperrtes Gerät nutzt, kann Uploads für dein Konto bestätigen. Für eine öffentliche App mit gemeinsamem Client Secret müsste die Architektur angepasst werden.
+
+`npm test` prüft unter anderem die getrennten Exportwege. Den nativen API-Test mit simulierten Antworten kannst du auf dem Mac lokal ausführen.
+
+```sh
+swiftc ios/App/App/StravaAPI.swift test/StravaAPITest.swift -o "$TMPDIR/rolli-strava-test"
+"$TMPDIR/rolli-strava-test"
+```
+
+### Trainingspläne
 
 Für **Wiederholen** merkt sich Rolli unter `rolli.plans` bis zu 30 unterschiedliche Pläne, jeweils mit Intervallen und Dauer. Wiederholen verwendet deine aktuelle FTP. Alte Einträge unter `rolli.history` bleiben unberührt und liefern beim Umstieg die bisherigen Pläne. Neue Fahrten speichern keine Messwerte oder Zusammenfassungen im Verlauf.
 
