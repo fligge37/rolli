@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { bluetooth } from '../ble'
 import type { BluetoothState } from '../ble'
 import { Erg } from '../ble/erg'
 import { keepAwake } from '../export'
-import { Recording, type RecordedSample } from '../recording'
+import { Recording, threeSecondAverages, type RecordedSample } from '../recording'
 import { WorkoutExport } from './WorkoutExport'
 import { demoSample, sampleAt, targetWatts } from '../ride'
 import type { Intensity } from '../ride'
@@ -67,6 +67,7 @@ export function WorkoutScreen({ workout, ftp, state, onExit }: {
   const [elapsed, setElapsed] = useState(0)
   const [changes, setChanges] = useState([{ at: 0, percent: 100 }])
   const [samples, setSamples] = useState<RecordedSample[]>([])
+  const chartSamples = useMemo(() => threeSecondAverages(samples), [samples])
   const [recording] = useState(() => new Recording())
   const [warning, setWarning] = useState('')
   const [erg] = useState(() => new Erg(bluetooth, setWarning))
@@ -193,7 +194,7 @@ export function WorkoutScreen({ workout, ftp, state, onExit }: {
               : 'Letztes Intervall'}
           </p>
           <div className="mt-auto flex min-h-0 max-h-[482px] flex-1 flex-col pt-7 tablet:max-h-none">
-            <WorkoutChart workout={workout} ftp={ftp} changes={changes} elapsed={elapsed} samples={samples} />
+            <WorkoutChart workout={workout} ftp={ftp} changes={changes} elapsed={elapsed} samples={chartSamples} />
             <div className="mt-3 flex items-center justify-center gap-9 tablet:gap-11" aria-label="Trainingssteuerung">
               <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"
                 aria-label="Workout beenden" disabled={stopping} onClick={exitWorkout}><Icon name="stop" /></button>

@@ -1,7 +1,22 @@
-import type { Sample } from './ride.ts'
+import { average, type Sample } from './ride.ts'
 
 export type RecordedSample = Sample & { second: number }
 export type Period = { start: number; end: number }
+
+export function threeSecondAverages(samples: RecordedSample[]): Sample[] {
+  let start = 0
+  return samples.map((current, index) => {
+    // Use real time even when the workout skips ahead or pauses.
+    while (current.second - samples[start].second >= 3) start++
+    const recent = samples.slice(start, index + 1)
+    return {
+      at: current.at,
+      watts: current.watts === undefined ? undefined : average(recent, 'watts'),
+      bpm: current.bpm === undefined ? undefined : average(recent, 'bpm'),
+      cadence: current.cadence === undefined ? undefined : average(recent, 'cadence'),
+    }
+  })
+}
 
 // FIT timestamps use wall time. The chart's "at" jumps on skip and freezes on pause.
 export class Recording {
