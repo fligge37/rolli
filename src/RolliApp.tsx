@@ -68,7 +68,7 @@ export function RolliApp() {
           onGenerate={() => navigate({ name: 'selector' })} onWorkout={openWorkout} />
       )}
       {screen.name === 'selector' && (
-        <WorkoutSelector ftp={Number(ftp)} onBack={() => exit()} onWorkout={openWorkout} />
+        <WorkoutSelector ftp={Number(ftp)} range={state.range} onBack={() => exit()} onWorkout={openWorkout} />
       )}
       {screen.name === 'workout' && (
         <WorkoutScreen workout={screen.workout} ftp={Number(ftp)} state={state} onExit={exit} />
