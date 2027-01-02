@@ -15,9 +15,11 @@ npm run dev
 
 Der Einstieg liegt in [RolliApp.tsx](src/RolliApp.tsx). Die App verwendet React, Tailwind und lokal eingebundenes Roboto. Die Farben und gemeinsamen Styles stehen in [index.css](src/index.css).
 
-- Auf der [Startseite](src/screens/Home.tsx) kannst du die FTP antippen und ändern. **Workout** öffnet den [Generator](src/screens/WorkoutSelector.tsx). Tagesform und Dauer bestimmen die Vorschau. Die Intervallpläne stehen in [workouts.ts](src/workouts.ts).
+- Auf der [Startseite](src/screens/Home.tsx) kannst du FTP und **Gewicht** antippen und ändern. Rolli speichert das Gewicht lokal in kg (Standard 75 kg, z. B. 72,5). **Workout** öffnet den [Generator](src/screens/WorkoutSelector.tsx). Tagesform und Dauer bestimmen die Vorschau. Die Intervallpläne stehen in [workouts.ts](src/workouts.ts).
 - Mit **Workout öffnen** und ▶ startest du das [Training](src/screens/WorkoutScreen.tsx). Ohne verbundenes Gerät läuft eine gekennzeichnete Demo. In der iOS-App kommen die Messwerte von [Rolle und Pulsgurt](src/ble/README.md). Über **HFmax** kannst du deine maximale Herzfrequenz für die Pulszonen hinterlegen. Die Demo nutzt 190 bpm.
 - **INTERVAL** zählt die Restzeit des aktuellen Intervalls herunter. **TOTAL** zeigt die bisherige Trainingszeit.
+- **KILOMETER** zeigt die geschätzte Distanz auf einer flachen, windstillen Strecke. [rideMetrics.ts](src/rideMetrics.ts) berechnet Beschleunigung und Ausrollen aus den gemessenen Watt, Körpergewicht, 8 kg Fahrradgewicht, Luft- und Rollwiderstand sowie Antriebsverlusten.
+- **KCAL** schätzt pro Kilojoule geleisteter Arbeit eine Kilokalorie. Ohne Wattwerte bleiben beide Kacheln leer. Bei Messlücken oder Pausen bleiben die Summen erhalten. Ein Intervallsprung erhöht sie nicht. Zum Prüfen ergibt eine Stunde bei konstant 200 W und 75 kg rund 33,8 km und 720 kcal.
 - **WATT**, **HR** und **RPM** zeigen oben den jeweils neuesten Sekundenwert. Intervall- und Gesamtdurchschnitte sowie FIT-Export verwenden ebenfalls die ungeglätteten Messwerte.
 - Nur im [Diagramm](src/screens/WorkoutChart.tsx) zeigen die drei Kurven und die Werte beim Antippen den [gleitenden Durchschnitt der letzten drei Sekunden](src/recording.ts). Die weiße Linie zeigt die aktuelle Zeit. Die Flächen zeigen die Sollleistung. Orange steht für gemessene Watt auf der linken Achse. Rot steht für den Puls und Rosa für die Trittfrequenz auf der rechten Achse. Halte den Finger auf den bisherigen Verlauf und ziehe ihn, um die Werte abzulesen.
 - [ride.ts](src/ride.ts) verarbeitet pro Trainingssekunde einen Messpunkt. Nach drei Sekunden ohne frisches Signal bleibt die betreffende Kurve unterbrochen. Fehlende Werte zählen für den Durchschnitt nicht mit. Plus und Minus ändern die Sollleistung ab der aktuellen Position in Fünf-Prozent-Schritten.
@@ -46,7 +48,7 @@ Die Anbindung steht in [erg.ts](src/ble/erg.ts). Hinweise zur Schnittstelle steh
 
 ## Export und Wiederholen
 
-Nach dem letzten Intervall oder über ■ kannst du **FIT exportieren** wählen. Im Browser wird die Datei heruntergeladen. Auf dem iPhone öffnet sich der Teilen-Dialog. Die Datei enthält Indoor-Radfahren, Startzeit, aktive Zeit, Pausen und die verfügbaren Messwerte für Watt, Puls und Trittfrequenz. Demo-Dateien sind im Namen gekennzeichnet.
+Nach dem letzten Intervall oder über ■ kannst du **FIT exportieren** wählen. Im Browser wird die Datei heruntergeladen. Auf dem iPhone öffnet sich der Teilen-Dialog. Die Datei enthält Indoor-Radfahren, Startzeit, aktive Zeit, Pausen und die verfügbaren Messwerte für Watt, Puls und Trittfrequenz. Bei vorhandenen Wattwerten enthält sie auch die berechnete Strecke, Geschwindigkeit und Kalorien. Das Körpergewicht wird nicht exportiert. Demo-Dateien sind im Namen gekennzeichnet.
 
 Die Datei kannst du auf den Webseiten von [Garmin Connect](https://connect.garmin.com/app/import-data), [Suunto](https://fit.suunto.com/) und [Strava](https://www.strava.com/upload/select) importieren. **FIT exportieren** funktioniert unabhängig von der Strava-Verbindung und löst selbst keinen Upload aus. Prüfe den Export vor der Rückkehr zur Übersicht. Danach kannst du die Fahrt nicht erneut aus Rolli exportieren.
 

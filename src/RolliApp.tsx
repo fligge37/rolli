@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { bluetooth } from './ble'
+import { parseWeight } from './rideMetrics'
 import { Home } from './screens/Home'
 import { WorkoutScreen } from './screens/WorkoutScreen'
 import { WorkoutSelector } from './screens/WorkoutSelector'
@@ -11,6 +12,7 @@ type Screen =
   | { name: 'workout'; workout: Workout }
 
 const ftpKey = 'rolli.ftp'
+const weightKey = 'rolli.weightKg'
 const plansKey = 'rolli.plans'
 
 function loadPlans(): Workout[] {
@@ -28,6 +30,8 @@ export function RolliApp() {
   const state = useSyncExternalStore(bluetooth.subscribe, bluetooth.getSnapshot)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [ftp, setFtp] = useState(() => localStorage.getItem(ftpKey) ?? '250')
+  const [weight, setWeight] = useState(() => localStorage.getItem(weightKey) ?? '75')
+  const weightKg = parseWeight(weight)
   const [plans, setPlans] = useState(loadPlans)
   const main = useRef<HTMLElement>(null)
 
@@ -44,6 +48,11 @@ export function RolliApp() {
   function updateFtp(value: string) {
     setFtp(value)
     if (validFtp(value)) localStorage.setItem(ftpKey, value)
+  }
+
+  function updateWeight(value: string) {
+    setWeight(value)
+    if (parseWeight(value) !== undefined) localStorage.setItem(weightKey, value)
   }
 
   function exit(workout?: Workout) {
@@ -65,13 +74,14 @@ export function RolliApp() {
     <main className="focus:outline-none" ref={main} tabIndex={-1}>
       {screen.name === 'home' && (
         <Home state={state} ftp={ftp} plans={plans} onFtp={updateFtp} ftpValid={validFtp(ftp)}
+          weight={weight} onWeight={updateWeight} weightValid={weightKg !== undefined}
           onGenerate={() => navigate({ name: 'selector' })} onWorkout={openWorkout} />
       )}
       {screen.name === 'selector' && (
         <WorkoutSelector ftp={Number(ftp)} range={state.range} onBack={() => exit()} onWorkout={openWorkout} />
       )}
-      {screen.name === 'workout' && (
-        <WorkoutScreen workout={screen.workout} ftp={Number(ftp)} state={state} onExit={exit} />
+      {screen.name === 'workout' && weightKg !== undefined && (
+        <WorkoutScreen workout={screen.workout} ftp={Number(ftp)} weightKg={weightKg} state={state} onExit={exit} />
       )}
     </main>
   )

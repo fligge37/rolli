@@ -1,7 +1,14 @@
 import { average, type Sample } from './ride.ts'
+import { advanceRide, type RideMetrics } from './rideMetrics.ts'
 
-export type RecordedSample = Sample & { second: number }
+export type RecordedSample = Sample & { second: number; metrics?: RideMetrics }
 export type Period = { start: number; end: number }
+
+export function recordSample(sample: Sample, second: number, weightKg: number, previous?: RecordedSample): RecordedSample {
+  const continuous = previous?.second === second - 1
+  const metrics = advanceRide(previous?.metrics, sample.watts, weightKg, continuous)
+  return { ...sample, second, metrics }
+}
 
 export function threeSecondAverages(samples: RecordedSample[]): Sample[] {
   let start = 0

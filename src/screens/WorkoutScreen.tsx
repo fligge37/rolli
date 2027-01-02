@@ -3,7 +3,7 @@ import { bluetooth } from '../ble'
 import type { BluetoothState } from '../ble'
 import { Erg } from '../ble/erg'
 import { keepAwake } from '../export'
-import { Recording, threeSecondAverages, type RecordedSample } from '../recording'
+import { Recording, recordSample, threeSecondAverages, type RecordedSample } from '../recording'
 import { WorkoutExport } from './WorkoutExport'
 import { demoSample, sampleAt, targetWatts } from '../ride'
 import type { Intensity } from '../ride'
@@ -33,7 +33,7 @@ function Intervals({ workout, index, ftp, changes, elapsed }: {
   }, [index])
 
   return (
-    <aside className="panel hidden min-h-0 flex-col tablet:flex">
+    <aside className="panel hidden min-h-0 flex-col tablet:row-span-2 tablet:flex">
       <h2 className="mb-4 text-xl text-muted">INTERVALS</h2>
       <ol className="-mx-4 space-y-2.5 overflow-y-auto px-4 tabular-nums">
         {workout.intervals.map((item, i) => {
@@ -56,9 +56,10 @@ function Intervals({ workout, index, ftp, changes, elapsed }: {
   )
 }
 
-export function WorkoutScreen({ workout, ftp, state, onExit }: {
+export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
   workout: Workout
   ftp: number
+  weightKg: number
   state: BluetoothState
   onExit: (plan?: Workout) => void
 }) {
@@ -67,6 +68,7 @@ export function WorkoutScreen({ workout, ftp, state, onExit }: {
   const [elapsed, setElapsed] = useState(0)
   const [changes, setChanges] = useState([{ at: 0, percent: 100 }])
   const [samples, setSamples] = useState<RecordedSample[]>([])
+  const current = samples.at(-1)
   const chartSamples = useMemo(() => threeSecondAverages(samples), [samples])
   const [recording] = useState(() => new Recording())
   const [warning, setWarning] = useState('')
@@ -138,13 +140,13 @@ export function WorkoutScreen({ workout, ftp, state, onExit }: {
         const lastSample = previous.at(-1)
         if (lastSample?.at === at || lastSample?.second === second) return previous
         const sample = demo ? demoSample(at, targetWatts(workout, at, adjustedFtp), lastSample) : measured
-        return [...previous, { ...sample, second }]
+        return [...previous, recordSample(sample, second, weightKg, lastSample)]
       })
     }
     tick()
     const timer = window.setInterval(tick, 250)
     return () => window.clearInterval(timer)
-  }, [clock, demo, adjustedFtp, running, total, workout, recording])
+  }, [clock, demo, adjustedFtp, running, total, workout, recording, weightKg])
 
   function toggleClock() {
     if (running) {
@@ -185,52 +187,52 @@ export function WorkoutScreen({ workout, ftp, state, onExit }: {
       <h1 className="sr-only">{workout.name}</h1>
       <WorkoutStats ftp={ftp} target={target} elapsed={elapsed} total={total}
         start={end - interval.seconds} duration={interval.seconds} demo={demo} samples={samples}
-        current={samples.at(-1)} />
-      <div className="timeline grid min-h-0 flex-1 grid-cols-1 gap-2.5 tablet:grid-cols-3">
-        <div className="flex min-h-0 flex-col tablet:col-span-2">
-          <p className="text-center text-muted tablet:hidden">
-            {next
-              ? 'Nächstes: ' + formatTime(next.seconds) + ' - ' + intervalLabel(next, adjustedFtp) + 'W - Z' + powerZone(next.ftp * intensity / 100)
-              : 'Letztes Intervall'}
-          </p>
-          <div className="mt-auto flex min-h-0 max-h-[482px] flex-1 flex-col pt-7 tablet:max-h-none">
-            <WorkoutChart workout={workout} ftp={ftp} changes={changes} elapsed={elapsed} samples={chartSamples} />
-            <div className="mt-3 flex items-center justify-center gap-9 tablet:gap-11" aria-label="Trainingssteuerung">
-              <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"
-                aria-label="Workout beenden" disabled={stopping} onClick={exitWorkout}><Icon name="stop" /></button>
-              <button className="grid size-14 place-items-center rounded-full bg-white text-black tablet:size-16"
-                disabled={stopping || (!running && state.trainer.status === 'connecting')}
-                aria-label={running ? 'Pause' : elapsed ? 'Fortsetzen' : 'Workout starten'}
-                onClick={toggleClock}>
-                <Icon name={running ? 'pause' : 'play'} size={26} />
-              </button>
-              <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"
-                aria-label="Intervall überspringen" onClick={skipInterval} disabled={!next}><Icon name="skip" size={24} /></button>
-            </div>
-            <div className="mx-auto mt-3.5 flex w-[96%] max-w-[422px] items-center justify-between rounded-2xl bg-panel tablet:min-h-[52px]">
-              <button className="grid size-11 place-items-center" aria-label="Intensität senken" disabled={intensity <= 50}
-                onClick={() => adjust(intensity - 5)}><Icon name="minus" size={16} /></button>
-              <strong className="font-medium tabular-nums tablet:text-xl">{intensity} %</strong>
-              <button className="grid size-11 place-items-center" aria-label="Intensität erhöhen" disabled={intensity >= 120}
-                onClick={() => adjust(intensity + 5)}><Icon name="plus" size={16} /></button>
-            </div>
+        current={current} />
+      <Intervals workout={workout} index={index} ftp={ftp} changes={changes} elapsed={elapsed} />
+      <div className="timeline flex min-h-0 flex-1 flex-col tablet:col-span-2">
+        <p className="text-center text-muted tablet:hidden">
+          {next
+            ? 'Nächstes: ' + formatTime(next.seconds) + ' - ' + intervalLabel(next, adjustedFtp) + 'W - Z' + powerZone(next.ftp * intensity / 100)
+            : 'Letztes Intervall'}
+        </p>
+        <div className="mt-auto flex min-h-0 max-h-[482px] flex-1 flex-col tablet:max-h-none tablet:pt-2">
+          <WorkoutChart workout={workout} ftp={ftp} changes={changes} elapsed={elapsed} samples={chartSamples} />
+          <div className="mt-3 flex items-center justify-center gap-9 tablet:gap-11" aria-label="Trainingssteuerung">
+            <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"
+              aria-label="Workout beenden" disabled={stopping} onClick={exitWorkout}><Icon name="stop" /></button>
+            <button className="grid size-14 place-items-center rounded-full bg-white text-black tablet:size-16"
+              disabled={stopping || (!running && state.trainer.status === 'connecting')}
+              aria-label={running ? 'Pause' : elapsed ? 'Fortsetzen' : 'Workout starten'}
+              onClick={toggleClock}>
+              <Icon name={running ? 'pause' : 'play'} size={26} />
+            </button>
+            <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"
+              aria-label="Intervall überspringen" onClick={skipInterval} disabled={!next}><Icon name="skip" size={24} /></button>
+          </div>
+          <div className="mx-auto mt-3.5 flex w-[96%] max-w-[422px] items-center justify-between rounded-2xl bg-panel tablet:min-h-[52px]">
+            <button className="grid size-11 place-items-center" aria-label="Intensität senken" disabled={intensity <= 50}
+              onClick={() => adjust(intensity - 5)}><Icon name="minus" size={16} /></button>
+            <strong className="font-medium tabular-nums tablet:text-xl">{intensity} %</strong>
+            <button className="grid size-11 place-items-center" aria-label="Intensität erhöhen" disabled={intensity >= 120}
+              onClick={() => adjust(intensity + 5)}><Icon name="plus" size={16} /></button>
           </div>
         </div>
-        <Intervals workout={workout} index={index} ftp={ftp} changes={changes} elapsed={elapsed} />
       </div>
-      <div className="text-center text-xs text-muted tablet:w-2/3" role="status">
-        {warning && <p className="text-red-400">{warning}</p>}
-        {demo ? 'Demo' : state.trainer.status === 'lost' ? 'Rolle getrennt' :
-          state.trainer.status === 'connecting' ? 'Rolle wird verbunden …' :
-          state.control === 'reconnect' ? 'Rolle neu verbinden' :
-          !capable ? 'Ohne ERG-Steuerung' : stopping ? 'Rolle wird gestoppt …' :
-          !running ? (
-            <button className="min-h-8 px-3 text-purple-300" aria-pressed={ergEnabled} onClick={() => setErgEnabled(!ergEnabled)}>
-              ERG beim Start {ergEnabled ? 'an' : 'aus'}
-            </button>
-          ) : !ergEnabled || warning ? 'Ohne ERG-Steuerung' :
-            state.target === undefined ? 'ERG wird angefordert …' : 'ERG · ' + state.target + ' W bestätigt'}
-        {state.heart.status === 'lost' && ' · Pulsgurt getrennt'}
+      <div className="text-center text-xs text-muted tablet:col-span-2">
+        {warning && <p role="alert" className="text-red-400">{warning}</p>}
+        <span role="status">
+          {demo ? 'Demo' : state.trainer.status === 'lost' ? 'Rolle getrennt' :
+            state.trainer.status === 'connecting' ? 'Rolle wird verbunden …' :
+            state.control === 'reconnect' ? 'Rolle neu verbinden' :
+            !capable ? 'Ohne ERG-Steuerung' : stopping ? 'Rolle wird gestoppt …' :
+            !running ? (
+              <button className="min-h-8 px-3 text-purple-300" aria-pressed={ergEnabled} onClick={() => setErgEnabled(!ergEnabled)}>
+                ERG beim Start {ergEnabled ? 'an' : 'aus'}
+              </button>
+            ) : !ergEnabled || warning ? 'Ohne ERG-Steuerung' :
+              state.target === undefined ? 'ERG wird angefordert …' : 'ERG · ' + state.target + ' W bestätigt'}
+          {state.heart.status === 'lost' && ' · Pulsgurt getrennt'}
+        </span>
       </div>
     </div>
   )

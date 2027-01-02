@@ -1,6 +1,7 @@
 import { Encoder, Profile, Utils } from '@garmin/fitsdk'
 import type { Mesg, FileIdMesg, DeviceInfoMesg, EventMesg, RecordMesg, LapMesg, SessionMesg, ActivityMesg } from '@garmin/fitsdk'
 import { average } from './ride.ts'
+import { calories } from './rideMetrics.ts'
 import type { RecordedSample, Period } from './recording.ts'
 
 function uint8(value?: number) {
@@ -32,19 +33,25 @@ export function encodeFit(startedAt: number, periods: Period[], samples: Recorde
     timer(start, 'start')
     while (index < readings.length && readings[index].second < end) {
       const sample = readings[index++]
+      const { metrics } = sample
       write<RecordMesg>(msg.RECORD, {
         timestamp: startTime + sample.second,
         power: sample.watts, heartRate: sample.bpm, cadence: sample.cadence,
+        speed: metrics?.speed, distance: metrics?.distance,
+        calories: metrics && calories(metrics),
       })
     }
     timer(end, 'stopAll')
   }
 
+  const totals = readings.at(-1)?.metrics
   const summary = {
     startTime, timestamp, totalTimerTime, totalElapsedTime, messageIndex: 0,
     sport: 'cycling', subSport: 'indoorCycling', eventType: 'stop',
     avgPower: average(readings, 'watts'), avgHeartRate: uint8(average(readings, 'bpm')),
     avgCadence: uint8(average(readings, 'cadence')),
+    totalDistance: totals?.distance, totalCalories: totals && calories(totals),
+    avgSpeed: totals && totals.distance / totalTimerTime,
   } as const
   write<LapMesg>(msg.LAP, { ...summary, event: 'lap', lapTrigger: 'sessionEnd' })
   write<SessionMesg>(msg.SESSION, {

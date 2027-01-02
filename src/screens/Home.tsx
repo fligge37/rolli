@@ -97,30 +97,44 @@ type HomeProps = {
   state: BluetoothState
   ftp: string
   ftpValid: boolean
+  weight: string
+  weightValid: boolean
+  onWeight: (value: string) => void
   plans: Workout[]
   onFtp: (value: string) => void
   onGenerate: () => void
   onWorkout: (workout: Workout) => void
 }
 
-export function Home({ state, ftp, ftpValid, plans, onFtp, onGenerate, onWorkout }: HomeProps) {
+export function Home({ state, ftp, ftpValid, weight, weightValid, plans, onFtp, onWeight, onGenerate, onWorkout }: HomeProps) {
+  const canStart = ftpValid && weightValid
   return (
     <div className="page">
       <h1 className="sr-only tablet:not-sr-only tablet:col-span-full tablet:text-3xl tablet:font-bold">Rolli</h1>
       <Devices state={state} />
-      <section className="panel flex items-center justify-between tablet:flex-col tablet:items-stretch tablet:gap-4">
+      <section className="rider-settings panel grid content-between gap-4">
         <label className="cursor-text text-muted">
           FTP
           <span className="mt-2 flex items-baseline leading-none gap-1.5 text-sm/none tablet:text-xl">
-            <input className="min-w-[3ch] text-2xl/6 font-bold text-white tablet:text-5xl" style={{ width: Math.min(ftp.length, 4) + 'ch' }}
+            <input className="min-w-[3ch] text-2xl/6 font-bold text-white tablet:text-4xl lg:text-5xl" style={{ width: Math.min(ftp.length, 4) + 'ch' }}
               inputMode="numeric" maxLength={4} value={ftp} aria-invalid={!ftpValid}
               onFocus={event => event.target.select()} onChange={event => onFtp(event.target.value)} />
             Watt
           </span>
         </label>
-        <button className="action" onClick={onGenerate} disabled={!ftpValid}>Workout</button>
+        <label className="cursor-text text-muted">
+          Gewicht
+          <span className="mt-2 flex items-baseline gap-1.5 text-sm/none tablet:text-xl">
+            <input className="min-w-[3ch] text-2xl/6 font-bold text-white tablet:text-4xl lg:text-5xl" style={{ width: weight.length + 'ch' }}
+              inputMode="decimal" maxLength={5} value={weight} aria-invalid={!weightValid}
+              onFocus={event => event.target.select()} onChange={event => onWeight(event.target.value)} />
+            kg
+          </span>
+        </label>
+        <button className="action" onClick={onGenerate} disabled={!canStart}>Workout</button>
+        {!ftpValid && <p className="col-span-full text-sm text-red-400" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
+        {!weightValid && <p className="col-span-full text-sm text-red-400" role="status">Gib 20 bis 300 kg mit höchstens einer Nachkommastelle ein.</p>}
       </section>
-      {!ftpValid && <p className="text-sm text-red-400 tablet:col-start-2" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
       {plans.length > 0 && <section className="col-span-full" aria-labelledby="past-heading">
         <h2 id="past-heading" className="mb-2.5 text-center text-muted tablet:my-4 tablet:text-left tablet:text-xl">Vergangene Workouts</h2>
         <ul className="divide-y divide-white/15 rounded-2xl bg-panel tablet:grid tablet:gap-4 tablet:divide-y-0 tablet:bg-transparent tablet:lg:grid-cols-2">
@@ -133,7 +147,7 @@ export function Home({ state, ftp, ftpValid, plans, onFtp, onGenerate, onWorkout
                   {workoutDuration(workout) / 60} min · {workout.intervals.length} Intervalle
                 </p>
               </div>
-              <button className="action border border-brand bg-transparent text-brand" disabled={!ftpValid}
+              <button className="action border border-brand bg-transparent text-brand" disabled={!canStart}
                 aria-label={workout.name + ' wiederholen'} onClick={() => onWorkout(workout)}>Wiederholen</button>
             </li>
           ))}

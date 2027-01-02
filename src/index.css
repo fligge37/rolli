@@ -47,15 +47,24 @@
   }
   .panel { @apply rounded-2xl bg-panel p-4; }
   .page .panel { @apply tablet:p-5; }
+  .rider-settings { @apply grid-cols-2; }
+  .rider-settings .action { @apply col-span-full; }
   .action { @apply inline-flex min-h-[35px] min-w-[102px] shrink-0 items-center justify-center rounded-xs bg-brand px-1.5 text-white tablet:min-h-11 tablet:px-4; }
   .choice { @apply min-h-10 rounded-xs bg-white/5 px-1 aria-pressed:bg-brand tablet:min-h-11; }
 
+  .workout-stats {
+    @apply grid-cols-2 tablet:col-span-full;
+    @variant tablet {
+      /* Align the power card with the interval list below. */
+      grid-template-columns: calc((100% - 20px) / 3) repeat(3, minmax(0, 1fr));
+    }
+  }
   .stat {
+    container-type: inline-size;
     @apply flex min-h-[82px] min-w-0 flex-col justify-between gap-2 rounded-2xl bg-panel p-4 text-muted tablet:min-h-[110px] tablet:text-xl/6;
   }
 
   .power-card {
-    container-type: inline-size;
     @apply text-white;
   }
   .power-reading { font-size: min(33cqi, 48px); }
@@ -65,11 +74,16 @@
     .power-reading { font-size: min(33cqi, 64px); }
     .power-reading span { font-size: 0.5em; }
   }
-  .reading { @apply whitespace-nowrap text-sm/none tablet:text-xl/none; }
-  .reading strong { @apply text-2xl/none text-white tablet:text-4xl/none; }
+  .reading { @apply whitespace-nowrap leading-none; font-size: min(11cqi, 14px); }
+  .reading strong { @apply text-white; font-size: min(20cqi, 24px); }
+  @variant tablet {
+    .reading { font-size: min(11cqi, 20px); }
+    .reading strong { font-size: min(20cqi, 36px); }
+    .stat h2 { font-size: min(15cqi, 20px); }
+  }
 
   .workout {
-    @apply flex min-h-[528px] flex-col gap-2.5;
+    @apply flex min-h-[528px] flex-col gap-2.5 tablet:grid tablet:grid-cols-3 tablet:grid-rows-[auto_1fr_auto];
     height: calc(100vh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
     height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
   }
@@ -77,20 +91,32 @@
   @media (max-width: 379px), (max-height: 740px) {
     .stat { @apply min-h-[68px] gap-1 p-2.5 text-sm; }
     .power-reading { font-size: min(33cqi, 40px); }
-    .reading { font-size: 12px; }
-    .reading strong { font-size: 21px; }
+    .reading { font-size: min(11cqi, 12px); }
+    .reading strong { font-size: min(20cqi, 21px); }
+  }
+
+  @media (orientation: portrait) and (max-height: 640px) {
+    .workout, .workout-stats { @apply gap-1.5; }
+    .stat { @apply min-h-0 gap-1 p-2; }
+    .power-reading { font-size: min(30cqi, 32px); }
+    .stat div p strong, .reading strong { @apply text-lg/5; }
   }
 
   @media (orientation: landscape) and (max-height: 530px) {
     .page { @apply mx-auto max-w-lg; }
+    @media (min-width: 460px) {
+      .rider-settings { @apply grid-cols-[1fr_1fr_auto] items-center py-3; }
+      .rider-settings .action { grid-column: auto; }
+    }
     .workout {
       @apply grid min-h-[268px] grid-cols-[40%_1fr] grid-rows-[1fr_auto];
     }
-    .timeline { @apply row-span-2 grid-cols-1; }
-    .stat { @apply p-2; }
+    .timeline { @apply row-span-2; }
+    .stat { @apply min-h-0 p-2; }
+    .stat h2 { font-size: min(14cqi, 14px); }
     .power-reading { font-size: min(33cqi, 30px); }
     .stat div p, .reading { font-size: 10px; }
     .stat div p strong, .reading strong { @apply text-base/5; }
-    .stat .reading strong { font-size: min(16px, 2.5vw); }
+    .stat .reading strong { font-size: min(16px, 19cqi); }
   }
 }

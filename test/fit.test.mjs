@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Decoder, Stream } from '@garmin/fitsdk'
 import { encodeFit } from '../src/fit.ts'
+import { recordSample } from '../src/recording.ts'
 import { makeWorkout, rememberPlan } from '../src/workouts.ts'
 
 const start = Date.UTC(2026, 11, 26, 13, 30)
@@ -37,11 +38,32 @@ test('FIT enthält echte Zeitstempel, Pausen und Messlücken, keine übersprunge
 })
 
 test('Eine Stunde Demo lässt sich als vollständige FIT-Datei lesen', () => {
-  const samples = Array.from({ length: 3600 }, (_, second) => ({ second, at: second, watts: 150, bpm: 110 }))
+  const samples = []
+  for (let second = 0; second < 3600; second++) {
+    samples.push(recordSample({ at: second, watts: 150, bpm: 110 }, second, 75, samples.at(-1)))
+  }
   const data = decode(encodeFit(start, [{ start: 0, end: 3600 }], samples, true))
   assert.equal(data.recordMesgs.length, 3600)
   assert.equal(data.fileIdMesgs[0].productName, 'Rolli Demo')
   assert.equal(data.sessionMesgs[0].totalTimerTime, 3600)
+  const { distance, speed } = samples.at(-1).metrics
+  const last = data.recordMesgs.at(-1)
+  assert.ok(Math.abs(last.distance - distance) < 0.01)
+  assert.ok(Math.abs(last.speed - speed) < 0.001)
+  assert.equal(last.calories, 540)
+  for (const summary of [data.sessionMesgs[0], data.lapMesgs[0]]) {
+    assert.equal(summary.totalDistance, last.distance)
+    assert.equal(summary.totalCalories, last.calories)
+    assert.ok(Math.abs(summary.avgSpeed - distance / 3600) < 0.001)
+  }
+})
+
+test('FIT lässt bei reinem Puls die geschätzten Werte weg', () => {
+  const sample = recordSample({ at: 0, bpm: 110 }, 0, 75)
+  const data = decode(encodeFit(start, [{ start: 0, end: 1 }], [sample], false))
+  assert.equal(data.recordMesgs[0].speed, undefined)
+  assert.equal(data.sessionMesgs[0].totalDistance, undefined)
+  assert.equal(data.sessionMesgs[0].totalCalories, undefined)
 })
 
 test('Wiederholen sortiert den Plan nach vorne und behält unterschiedliche Dauern', () => {

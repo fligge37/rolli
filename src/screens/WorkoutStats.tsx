@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { average } from '../ride'
-import type { Sample } from '../ride'
+import type { RecordedSample } from '../recording'
+import { calories } from '../rideMetrics'
 import { formatTime, powerZone, zoneColors } from '../workouts'
 
 function Zone({ zone }: { zone: number }) {
@@ -42,16 +43,17 @@ type StatsProps = {
   total: number
   start: number
   duration: number
-  current?: Sample
-  samples: Sample[]
+  current?: RecordedSample
+  samples: RecordedSample[]
   demo: boolean
 }
 
 export function WorkoutStats({ ftp, target, elapsed, total, start, duration, current, samples, demo }: StatsProps) {
   const complete = elapsed === total
   const watts = current?.watts
+  const metrics = current?.metrics
   return (
-    <section className="grid grid-cols-2 gap-2.5 tabular-nums tablet:grid-cols-3" aria-label="Trainingswerte">
+    <section className="workout-stats grid gap-2.5 tabular-nums" aria-label="Trainingswerte">
       <div className="stat power-card row-span-2">
         <h2 className="flex items-center justify-between text-power">
           WATT <Zone zone={powerZone((watts ?? target) / ftp)} />
@@ -66,24 +68,32 @@ export function WorkoutStats({ ftp, target, elapsed, total, start, duration, cur
         </div>
       </div>
       <div className="stat">
-        <h2>TOTAL</h2>
-        <p className="reading"><strong>{formatTime(elapsed)}</strong> / {formatTime(total)}</p>
-      </div>
-      <div className="stat col-start-2 row-start-2">
-        <h2>INTERVAL</h2>
-        <p className="reading"><strong>{formatTime(start + duration - elapsed)}</strong> / {formatTime(duration)}</p>
-      </div>
-      <div className="stat">
         <h2 className="flex items-center justify-between text-pulse">
           HR <PulseZone bpm={current?.bpm} demo={demo} />
         </h2>
         <p className="reading" aria-label="Puls und Durchschnitt"><strong>{current?.bpm ?? '–'}</strong> / {average(samples, 'bpm') ?? '–'}</p>
       </div>
-      <div className="stat">
+      <div className="stat col-start-2 row-start-2">
         <h2 className="text-rpm">RPM</h2>
         <p className="reading" aria-label="Trittfrequenz und Durchschnitt">
           <strong>{current?.cadence != null ? Math.round(current.cadence) : '–'}</strong> / {average(samples, 'cadence') ?? '–'}
         </p>
+      </div>
+      <div className="stat">
+        <h2>TOTAL</h2>
+        <p className="reading"><strong>{formatTime(elapsed)}</strong> / {formatTime(total)}</p>
+      </div>
+      <div className="stat">
+        <h2>KILOMETER</h2>
+        <p className="reading"><strong>{metrics ? (metrics.distance / 1000).toFixed(1) : '–'}</strong></p>
+      </div>
+      <div className="stat">
+        <h2>INTERVAL</h2>
+        <p className="reading"><strong>{formatTime(start + duration - elapsed)}</strong> / {formatTime(duration)}</p>
+      </div>
+      <div className="stat">
+        <h2>KCAL</h2>
+        <p className="reading"><strong>{metrics ? calories(metrics) : '–'}</strong></p>
       </div>
     </section>
   )
