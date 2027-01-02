@@ -4,27 +4,18 @@ import { parseWeight } from './rideMetrics'
 import { Home } from './screens/Home'
 import { WorkoutScreen } from './screens/WorkoutScreen'
 import { WorkoutSelector } from './screens/WorkoutSelector'
-import { rememberPlan, type Workout } from './workouts'
+import type { Workout } from './workouts'
+import { addRide, loadHistory, saveHistory, type FinishedRide, type HistoryEntry } from './history'
+import { WorkoutReview } from './screens/WorkoutReview'
 
 type Screen =
-  | { name: 'home' }
+  | { name: 'home'; scrollY?: number }
   | { name: 'selector' }
+  | { name: 'review'; entry: HistoryEntry; scrollY: number }
   | { name: 'workout'; workout: Workout }
 
 const ftpKey = 'rolli.ftp'
 const weightKey = 'rolli.weightKg'
-const plansKey = 'rolli.plans'
-
-function loadPlans(): Workout[] {
-  try {
-    const saved = localStorage.getItem(plansKey)
-    const plans = saved ? JSON.parse(saved) : JSON.parse(localStorage.getItem('rolli.history') ?? '[]')
-      .map((ride: { workout: Workout }) => ride.workout)
-    return plans.reduceRight(rememberPlan, [])
-  } catch {
-    return []
-  }
-}
 
 export function RolliApp() {
   const state = useSyncExternalStore(bluetooth.subscribe, bluetooth.getSnapshot)
@@ -32,13 +23,13 @@ export function RolliApp() {
   const [ftp, setFtp] = useState(() => localStorage.getItem(ftpKey) ?? '250')
   const [weight, setWeight] = useState(() => localStorage.getItem(weightKey) ?? '75')
   const weightKg = parseWeight(weight)
-  const [plans, setPlans] = useState(loadPlans)
+  const [history, setHistory] = useState(() => loadHistory(localStorage))
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
     main.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [screen.name])
+    window.scrollTo(0, screen.name === 'home' ? screen.scrollY ?? 0 : 0)
+  }, [screen])
 
   function navigate(next: Screen) {
     if (screen.name === 'home') void bluetooth.stopScan(true)
@@ -55,14 +46,14 @@ export function RolliApp() {
     if (parseWeight(value) !== undefined) localStorage.setItem(weightKey, value)
   }
 
-  function exit(workout?: Workout) {
-    if (workout) {
-      const updated = rememberPlan(plans, workout)
-      setPlans(updated)
+  async function exit(finished?: FinishedRide) {
+    if (finished) {
+      const updated = addRide(history, finished)
+      setHistory(updated)
       try {
-        localStorage.setItem(plansKey, JSON.stringify(updated))
+        await saveHistory(updated, finished)
       } catch {
-        window.alert('Der Plan bleibt nur bis zum Schließen der App verfügbar.')
+        window.alert('Das Workout konnte nicht vollständig auf diesem Gerät gespeichert werden.')
       }
     }
     navigate({ name: 'home' })
@@ -73,9 +64,14 @@ export function RolliApp() {
   return (
     <main className="focus:outline-none" ref={main} tabIndex={-1}>
       {screen.name === 'home' && (
-        <Home state={state} ftp={ftp} plans={plans} onFtp={updateFtp} ftpValid={validFtp(ftp)}
+        <Home state={state} ftp={ftp} history={history} onFtp={updateFtp} ftpValid={validFtp(ftp)}
           weight={weight} onWeight={updateWeight} weightValid={weightKg !== undefined}
-          onGenerate={() => navigate({ name: 'selector' })} onWorkout={openWorkout} />
+          onGenerate={() => navigate({ name: 'selector' })}
+          onReview={entry => navigate({ name: 'review', entry, scrollY: window.scrollY })} />
+      )}
+      {screen.name === 'review' && (
+        <WorkoutReview entry={screen.entry} canRepeat={validFtp(ftp) && weightKg !== undefined}
+          onBack={() => navigate({ name: 'home', scrollY: screen.scrollY })} onRepeat={() => openWorkout(screen.entry.workout)} />
       )}
       {screen.name === 'selector' && (
         <WorkoutSelector ftp={Number(ftp)} range={state.range} onBack={() => exit()} onWorkout={openWorkout} />

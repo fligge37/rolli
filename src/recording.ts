@@ -4,6 +4,10 @@ import { advanceRide, type RideMetrics } from './rideMetrics.ts'
 export type RecordedSample = Sample & { second: number; metrics?: RideMetrics }
 export type Period = { start: number; end: number }
 
+export function activeSeconds(periods: Period[]) {
+  return periods.reduce((time, p) => time + p.end - p.start, 0)
+}
+
 export function recordSample(sample: Sample, second: number, weightKg: number, previous?: RecordedSample): RecordedSample {
   const continuous = previous?.second === second - 1
   const metrics = advanceRide(previous?.metrics, sample.watts, weightKg, continuous)

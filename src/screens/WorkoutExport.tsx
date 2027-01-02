@@ -8,12 +8,12 @@ type Props = {
   demo: boolean
   warning: string
   stopping: boolean
-  onExit: () => void
+  onExit: () => Promise<void>
   onBack?: () => void
 }
 
 export function WorkoutExport({ recording, samples, demo, warning, stopping, onExit, onBack }: Props) {
-  const [busy, setBusy] = useState<'fit' | 'strava' | null>(null)
+  const [busy, setBusy] = useState<'fit' | 'strava' | 'save' | null>(null)
   const [message, setMessage] = useState('')
   const [exported, setExported] = useState(false)
   const [strava, setStrava] = useState<'ready' | 'pending' | 'uploaded'>('ready')
@@ -63,7 +63,7 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
         {stopping && <p role="status">Rolle wird gestoppt …</p>}
         {warning && <p role="alert" className="text-red-400">{warning}</p>}
         {demo && <p>Demo mit simulierten Messwerten</p>}
-        <p>Rolli merkt sich nur den Trainingsplan. Exportiere die Messwerte, bevor du zur Übersicht zurückkehrst.</p>
+        <p>Zurück in der Übersicht findest du deine Trainingswerte und das Diagramm. Die FIT-Datei kannst du nur hier exportieren.</p>
       </div>
       <div className="space-y-4">
         <button className="action min-h-11 w-full" disabled={!!busy || stopping} onClick={share}>
@@ -81,8 +81,11 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
         <p className="text-sm text-muted">
           Die FIT-Datei kannst du bei Garmin Connect, Suunto und Strava im Web hochladen.
         </p>
-        <button className="choice w-full" disabled={!!busy || stopping} onClick={onExit}>
-          {exported ? 'Zur Übersicht' : 'Ohne Export zur Übersicht'}
+        <button className="choice w-full" disabled={!!busy || stopping} onClick={() => {
+          setBusy('save')
+          void onExit()
+        }}>
+          {busy === 'save' ? 'Speichern …' : exported ? 'Zur Übersicht' : 'Ohne Export zur Übersicht'}
         </button>
         {onBack && <button className="min-h-11 w-full text-purple-300" disabled={!!busy || stopping} onClick={onBack}>
           Zurück zum pausierten Workout

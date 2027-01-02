@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { average } from '../ride'
+import type { RideSummary } from '../history'
 import type { RecordedSample } from '../recording'
 import { calories } from '../rideMetrics'
 import { formatTime, powerZone, zoneColors } from '../workouts'
@@ -79,22 +80,66 @@ export function WorkoutStats({ ftp, target, elapsed, total, start, duration, cur
           <strong>{current?.cadence != null ? Math.round(current.cadence) : '–'}</strong> / {average(samples, 'cadence') ?? '–'}
         </p>
       </div>
+      <WorkoutTotals seconds={elapsed} total={total} intervalTitle="INTERVAL" interval={formatTime(start + duration - elapsed)}
+        intervalTotal={formatTime(duration)} distance={metrics?.distance} kcal={metrics && calories(metrics)} />
+    </section>
+  )
+}
+
+function WorkoutTotals({ seconds, total, intervalTitle, interval, intervalTotal, distance, kcal }: {
+  seconds: number
+  total: number
+  intervalTitle: string
+  interval: string | number
+  intervalTotal: string | number
+  distance?: number
+  kcal?: number
+}) {
+  return (
+    <>
       <div className="stat">
         <h2>TOTAL</h2>
-        <p className="reading"><strong>{formatTime(elapsed)}</strong> / {formatTime(total)}</p>
+        <p className="reading"><strong>{formatTime(seconds)}</strong> / {formatTime(total)}</p>
       </div>
       <div className="stat">
         <h2>KILOMETER</h2>
-        <p className="reading"><strong>{metrics ? (metrics.distance / 1000).toFixed(1) : '–'}</strong></p>
+        <p className="reading"><strong>{distance === undefined ? '–' : (distance / 1000).toFixed(1)}</strong></p>
       </div>
       <div className="stat">
-        <h2>INTERVAL</h2>
-        <p className="reading"><strong>{formatTime(start + duration - elapsed)}</strong> / {formatTime(duration)}</p>
+        <h2>{intervalTitle}</h2>
+        <p className="reading"><strong>{interval}</strong> / {intervalTotal}</p>
       </div>
       <div className="stat">
         <h2>KCAL</h2>
-        <p className="reading"><strong>{metrics ? calories(metrics) : '–'}</strong></p>
+        <p className="reading"><strong>{kcal ?? '–'}</strong></p>
       </div>
+    </>
+  )
+}
+
+export function ReviewStats({ ride, total, count }: { ride: RideSummary; total: number; count: number }) {
+  return (
+    <section className="workout-stats grid gap-2.5 tabular-nums" aria-label="Trainingswerte">
+      <div className="stat power-card row-span-2">
+        <h2 className="flex items-center justify-between text-power">
+          Ø WATT {ride.watts !== undefined && <Zone zone={powerZone(ride.watts / ride.ftp)} />}
+        </h2>
+        <p className="power-reading my-auto leading-none font-bold">{ride.watts ?? '–'}</p>
+        <div className="mt-auto text-xs/5 text-muted tablet:text-base/7">
+          <p><strong className="text-xl/6 text-white tablet:text-[32px]/9">{ride.peakWatts ?? '–'}</strong> / Max</p>
+          <p><strong className="text-xl/6 text-white tablet:text-[32px]/9">{ride.ftp}</strong> / FTP</p>
+        </div>
+      </div>
+      <div className="stat">
+        <h2 className="text-pulse">Ø HR</h2>
+        <p className="reading"><strong>{ride.bpm ?? '–'}</strong></p>
+      </div>
+      <div className="stat col-start-2 row-start-2">
+        <h2 className="text-rpm">Ø RPM</h2>
+        <p className="reading"><strong>{ride.cadence ?? '–'}</strong></p>
+      </div>
+      <WorkoutTotals seconds={ride.seconds} total={total} intervalTitle="INTERVALLE" interval={ride.intervals}
+        intervalTotal={count} distance={ride.distance} kcal={ride.kcal} />
     </section>
   )
 }

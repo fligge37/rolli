@@ -2,7 +2,7 @@ import { Encoder, Profile, Utils } from '@garmin/fitsdk'
 import type { Mesg, FileIdMesg, DeviceInfoMesg, EventMesg, RecordMesg, LapMesg, SessionMesg, ActivityMesg } from '@garmin/fitsdk'
 import { average } from './ride.ts'
 import { calories } from './rideMetrics.ts'
-import type { RecordedSample, Period } from './recording.ts'
+import { activeSeconds, type RecordedSample, type Period } from './recording.ts'
 
 function uint8(value?: number) {
   if (value !== undefined && value >= 0 && Math.round(value) < 255) return Math.round(value)
@@ -15,7 +15,7 @@ export function encodeFit(startedAt: number, periods: Period[], samples: Recorde
   const write = <T extends Mesg>(num: number, data: T) => encoder.onMesg(num, data)
   const startTime = Math.floor((startedAt - Utils.FIT_EPOCH_MS) / 1000)
   const totalElapsedTime = periods.at(-1)!.end
-  const totalTimerTime = periods.reduce((time, p) => time + p.end - p.start, 0)
+  const totalTimerTime = activeSeconds(periods)
   const timestamp = startTime + totalElapsedTime
   const product = { manufacturer: 'development', product: 1, productName: demo ? 'Rolli Demo' : 'Rolli' } as const
   write<FileIdMesg>(msg.FILE_ID, { ...product, type: 'activity', timeCreated: startTime, serialNumber: 1 })

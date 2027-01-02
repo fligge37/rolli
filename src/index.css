@@ -87,6 +87,9 @@
     height: calc(100vh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
     height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
   }
+  .review {
+    @apply tablet:grid-rows-[auto_auto_minmax(0,1fr)_auto];
+  }
 
   @media (max-width: 379px), (max-height: 740px) {
     .stat { @apply min-h-[68px] gap-1 p-2.5 text-sm; }
@@ -112,6 +115,10 @@
       @apply grid min-h-[268px] grid-cols-[40%_1fr] grid-rows-[1fr_auto];
     }
     .timeline { @apply row-span-2; }
+    .review { @apply grid-rows-[auto_minmax(0,1fr)_auto]; }
+    .review header { grid-area: 1 / 2; }
+    .review .workout-stats { @apply col-start-1 row-span-full; }
+    .review .timeline { @apply row-span-1; }
     .stat { @apply min-h-0 p-2; }
     .stat h2 { font-size: min(14cqi, 14px); }
     .power-reading { font-size: min(33cqi, 30px); }

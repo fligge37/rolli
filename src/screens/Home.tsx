@@ -2,8 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import { useState } from 'react'
 import { bluetooth } from '../ble'
 import type { BluetoothState, Role } from '../ble'
-import { workoutDuration } from '../workouts'
-import type { Workout } from '../workouts'
+import { formatTime, workoutDuration } from '../workouts'
+import { rideDate, type HistoryEntry } from '../history'
 import { Icon } from './icons'
 import { WorkoutProfile } from './WorkoutProfile'
 
@@ -100,13 +100,13 @@ type HomeProps = {
   weight: string
   weightValid: boolean
   onWeight: (value: string) => void
-  plans: Workout[]
+  history: HistoryEntry[]
   onFtp: (value: string) => void
   onGenerate: () => void
-  onWorkout: (workout: Workout) => void
+  onReview: (entry: HistoryEntry) => void
 }
 
-export function Home({ state, ftp, ftpValid, weight, weightValid, plans, onFtp, onWeight, onGenerate, onWorkout }: HomeProps) {
+export function Home({ state, ftp, ftpValid, weight, weightValid, history, onFtp, onWeight, onGenerate, onReview }: HomeProps) {
   const canStart = ftpValid && weightValid
   return (
     <div className="page">
@@ -135,24 +135,45 @@ export function Home({ state, ftp, ftpValid, weight, weightValid, plans, onFtp, 
         {!ftpValid && <p className="col-span-full text-sm text-red-400" role="status">Gib eine ganze Zahl zwischen 1 und 1.000 W ein.</p>}
         {!weightValid && <p className="col-span-full text-sm text-red-400" role="status">Gib 20 bis 300 kg mit höchstens einer Nachkommastelle ein.</p>}
       </section>
-      {plans.length > 0 && <section className="col-span-full" aria-labelledby="past-heading">
+      {history.length > 0 && <section className="col-span-full" aria-labelledby="past-heading">
         <h2 id="past-heading" className="mb-2.5 text-center text-muted tablet:my-4 tablet:text-left tablet:text-xl">Vergangene Workouts</h2>
-        <ul className="divide-y divide-white/15 rounded-2xl bg-panel tablet:grid tablet:gap-4 tablet:divide-y-0 tablet:bg-transparent tablet:lg:grid-cols-2">
-          {plans.map((workout, index) => (
-            <li key={index} className="flex min-h-14 items-center gap-2.5 px-4 py-2 tablet:gap-4 tablet:rounded-2xl tablet:bg-panel tablet:p-5 tablet:only:col-span-full">
-              <WorkoutProfile workout={workout} className="size-5 shrink-0 bg-black tablet:h-14 tablet:w-1/4 tablet:rounded" />
-              <div className="min-w-0 flex-1 text-sm tablet:text-lg">
-                <h3 className="truncate font-bold tablet:whitespace-normal tablet:wrap-anywhere">{workout.name}</h3>
-                <p className="text-xs text-muted tablet:text-sm">
-                  {workoutDuration(workout) / 60} min · {workout.intervals.length} Intervalle
-                </p>
-              </div>
-              <button className="action border border-brand bg-transparent text-brand" disabled={!canStart}
-                aria-label={workout.name + ' wiederholen'} onClick={() => onWorkout(workout)}>Wiederholen</button>
+        <ul className="grid gap-2.5 tablet:gap-4 tablet:lg:grid-cols-2">
+          {history.map((entry, index) => (
+            <li key={entry.ride?.startedAt ?? index} className="min-w-0 only:col-span-full">
+              <PastWorkout entry={entry} onClick={() => onReview(entry)} />
             </li>
           ))}
         </ul>
       </section>}
     </div>
+  )
+}
+
+function PastWorkout({ entry: { workout, ride }, onClick }: { entry: HistoryEntry; onClick: () => void }) {
+  return (
+    <button className="flex h-full w-full items-center gap-3 rounded-2xl bg-panel px-4 py-3 text-left hover:bg-white/15 tablet:gap-4 tablet:p-5"
+      onClick={onClick}>
+      <WorkoutProfile workout={workout} className="h-10 w-14 shrink-0 rounded bg-black tablet:h-14 tablet:w-28" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted tablet:text-sm">
+          {ride ? rideDate(ride) : 'Trainingsplan'}
+          {ride?.demo && ' · Demo'}
+        </span>
+        <strong className="my-1 block wrap-anywhere tablet:text-lg">{workout.name}</strong>
+        <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums tablet:text-base">
+          {ride ? <>
+            <span className="flex gap-3">
+              <span>{formatTime(ride.seconds)} min</span>
+              {ride.watts !== undefined && <span>Ø {ride.watts} W</span>}
+            </span>
+            {ride.distance !== undefined && <span className="flex gap-3">
+              <span>{(ride.distance / 1000).toFixed(1)} km</span>
+              <span>{ride.kcal} kcal</span>
+            </span>}
+          </> : <span className="text-muted">{workoutDuration(workout) / 60} min · {workout.intervals.length} {workout.intervals.length === 1 ? 'Intervall' : 'Intervalle'}</span>}
+        </span>
+      </span>
+      <span className="shrink-0 text-muted"><Icon name="chevron" /></span>
+    </button>
   )
 }

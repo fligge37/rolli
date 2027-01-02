@@ -70,9 +70,13 @@ swiftc ios/App/App/StravaAPI.swift test/StravaAPITest.swift -o "$TMPDIR/rolli-st
 "$TMPDIR/rolli-strava-test"
 ```
 
-### Trainingspläne
+### Vergangene Workouts
 
-Für **Wiederholen** merkt sich Rolli unter `rolli.plans` bis zu 30 unterschiedliche Pläne, jeweils mit Intervallen und Dauer. Wiederholen verwendet deine aktuelle FTP. Alte Einträge unter `rolli.history` bleiben unberührt und liefern beim Umstieg die bisherigen Pläne. Neue Fahrten speichern keine Messwerte oder Zusammenfassungen im Verlauf.
+Wenn du nach dem Training zur Übersicht zurückkehrst, legt Rolli die Fahrt unter **Vergangene Workouts** ab. Die Kachel zeigt Datum, aktive Zeit und bei vorhandenen Wattwerten auch Durchschnittsleistung, Kilometer und kcal. Jede Wiederholung erhält einen eigenen Eintrag. Demos sind gekennzeichnet.
+
+Tippe die Kachel an, um die [Rückschau](src/screens/WorkoutReview.tsx) mit dem damaligen Diagramm zu öffnen. **TOTAL** zeigt aktive Zeit und Plandauer. **INTERVALLE** zeigt, in wie vielen der geplanten Intervalle Rolli mindestens eine Sekunde aufgezeichnet hat. **Wiederholen** öffnet den ursprünglichen Plan mit aktueller FTP und aktuellem Gewicht. Erst ▶ startet die neue Einheit.
+
+Der [Verlauf](src/history.ts) umfasst bis zu 30 Einträge auf diesem Gerät. Die Zusammenfassungen liegen unter `rolli.rides`, die geglätteten Diagrammwerte in IndexedDB unter `rolli.charts`. Die Rohdaten für den FIT-Export bleiben nur bis zur Rückkehr zur Übersicht verfügbar. Bisherige Pläne aus `rolli.plans` oder dem älteren `rolli.history` bleiben als Trainingspläne ohne nachträglich geschätzte Messwerte zugänglich.
 
 [recording.ts](src/recording.ts) erfasst die Zeit unabhängig von übersprungenen Intervallen. [fit.ts](src/fit.ts) erzeugt die Aktivitätsdatei mit dem Garmin FIT SDK. [export.ts](src/export.ts) startet den Download oder übergibt die Datei an das [iOS-Plugin](ios/App/App/WorkoutPlugin.swift).
 

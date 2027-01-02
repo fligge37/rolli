@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { bluetooth } from '../ble'
 import type { BluetoothState } from '../ble'
 import { Erg } from '../ble/erg'
@@ -6,8 +6,9 @@ import { keepAwake } from '../export'
 import { Recording, recordSample, threeSecondAverages, type RecordedSample } from '../recording'
 import { WorkoutExport } from './WorkoutExport'
 import { demoSample, sampleAt, targetWatts } from '../ride'
-import type { Intensity } from '../ride'
-import { formatTime, intervalAt, intervalLabel, powerZone, workoutDuration, zoneColors } from '../workouts'
+import { summarizeRide, type FinishedRide } from '../history'
+import { Intervals } from './Intervals'
+import { formatTime, intervalAt, intervalLabel, powerZone, workoutDuration } from '../workouts'
 import type { Workout } from '../workouts'
 import { Icon } from './icons'
 import { WorkoutChart } from './WorkoutChart'
@@ -20,48 +21,12 @@ function elapsedAt(clock: Clock, total: number) {
   return Math.min(total, clock.base + sinceStart)
 }
 
-function Intervals({ workout, index, ftp, changes, elapsed }: {
-  workout: Workout
-  index: number
-  ftp: number
-  changes: Intensity[]
-  elapsed: number
-}) {
-  const active = useRef<HTMLLIElement>(null)
-  useEffect(() => {
-    active.current?.scrollIntoView({ block: 'nearest' })
-  }, [index])
-
-  return (
-    <aside className="panel hidden min-h-0 flex-col tablet:row-span-2 tablet:flex">
-      <h2 className="mb-4 text-xl text-muted">INTERVALS</h2>
-      <ol className="-mx-4 space-y-2.5 overflow-y-auto px-4 tabular-nums">
-        {workout.intervals.map((item, i) => {
-          const end = workout.intervals.slice(0, i + 1).reduce((sum, interval) => sum + interval.seconds, 0)
-          const current = i === index && elapsed < end
-          const factor = (changes.findLast(change => change.at < end)?.percent ?? 100) / 100
-          const color = zoneColors[powerZone(item.ftp * factor)]
-          return (
-            <li key={i} ref={current ? active : undefined} aria-current={current ? 'step' : undefined}
-              className="relative flex min-h-10 items-center justify-between rounded px-2.5 lg:text-xl"
-              style={{ backgroundColor: elapsed >= end ? color + '42' : color }}>
-              {current && <span className="absolute -left-4 border-y-8 border-l-[11px] border-y-transparent border-l-white" />}
-              <span>{formatTime(item.seconds)}</span>
-              <span>{intervalLabel(item, ftp * factor)} Watt</span>
-            </li>
-          )
-        })}
-      </ol>
-    </aside>
-  )
-}
-
 export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
   workout: Workout
   ftp: number
   weightKg: number
   state: BluetoothState
-  onExit: (plan?: Workout) => void
+  onExit: (finished?: FinishedRide) => Promise<void>
 }) {
   const total = workoutDuration(workout)
   const [clock, setClock] = useState<Clock>({ base: 0 })
@@ -176,9 +141,14 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
     else setFinishing(true)
   }
 
+  function saveWorkout() {
+    const ride = summarizeRide(workout, recording, samples, ftp, changes, demo)
+    return onExit(ride && { workout, ride, chart: chartSamples })
+  }
+
   if (finishing || complete) {
     return <WorkoutExport recording={recording} samples={samples} demo={demo}
-      warning={warning} stopping={stopping} onExit={() => onExit(samples.length ? workout : undefined)}
+      warning={warning} stopping={stopping} onExit={saveWorkout}
       onBack={complete ? undefined : () => setFinishing(false)} />
   }
 
