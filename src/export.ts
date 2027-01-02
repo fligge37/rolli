@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { RecordedSample, Recording } from './recording'
 
 type NativeFit = { data: string; name: string }
+type FitTiming = Pick<Recording, 'startedAt' | 'periods'>
 type StravaResult = { status: 'connected' | 'cancelled' | 'removed' | 'uploaded' | 'pending' }
 
 const native = registerPlugin<{
@@ -19,7 +20,7 @@ export function keepAwake(active: boolean) {
   if (Capacitor.getPlatform() === 'ios') void native.keepAwake({ active }).catch(console.error)
 }
 
-async function fitFile(recording: Recording, samples: RecordedSample[], demo: boolean) {
+async function fitFile(recording: FitTiming, samples: RecordedSample[], demo: boolean) {
   const { startedAt, periods } = recording
   if (startedAt === undefined) throw new Error('Keine Aufzeichnung vorhanden.')
   const { encodeFit } = await import('./fit.ts')
@@ -41,7 +42,7 @@ export async function exportStrava(recording: Recording, samples: RecordedSample
   return strava.upload(nativeFile(await fitFile(recording, samples, false)))
 }
 
-export async function exportFit(recording: Recording, samples: RecordedSample[], demo: boolean) {
+export async function exportFit(recording: FitTiming, samples: RecordedSample[], demo: boolean) {
   const { name, bytes } = await fitFile(recording, samples, demo)
   if (Capacitor.getPlatform() === 'ios') {
     const result = await native.shareFit(nativeFile({ name, bytes }))

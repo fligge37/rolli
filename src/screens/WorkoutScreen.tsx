@@ -6,7 +6,8 @@ import { keepAwake } from '../export'
 import { Recording, recordSample, threeSecondAverages, type RecordedSample } from '../recording'
 import { WorkoutExport } from './WorkoutExport'
 import { demoSample, sampleAt, targetWatts } from '../ride'
-import { summarizeRide, type FinishedRide } from '../history'
+import { summarizeRide, type Draft, type FinishedRide } from '../history'
+import { saveDraft } from '../storage'
 import { Intervals } from './Intervals'
 import { formatTime, intervalAt, intervalLabel, powerZone, workoutDuration } from '../workouts'
 import type { Workout } from '../workouts'
@@ -21,28 +22,32 @@ function elapsedAt(clock: Clock, total: number) {
   return Math.min(total, clock.base + sinceStart)
 }
 
-export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
+export function WorkoutScreen({ workout, ftp, weightKg, state, onExit, onLeave, draft, finishDraft }: {
   workout: Workout
   ftp: number
   weightKg: number
   state: BluetoothState
+  draft?: Draft
+  finishDraft?: boolean
   onExit: (finished?: FinishedRide) => Promise<void>
+  onLeave: () => void
 }) {
   const total = workoutDuration(workout)
-  const [clock, setClock] = useState<Clock>({ base: 0 })
-  const [elapsed, setElapsed] = useState(0)
-  const [changes, setChanges] = useState([{ at: 0, percent: 100 }])
-  const [samples, setSamples] = useState<RecordedSample[]>([])
+  const [clock, setClock] = useState<Clock>({ base: draft?.position ?? 0 })
+  const [elapsed, setElapsed] = useState(Math.floor(clock.base))
+  const [changes, setChanges] = useState(draft?.changes ?? [{ at: 0, percent: 100 }])
+  const [samples, setSamples] = useState<RecordedSample[]>(draft?.recording.samples ?? [])
   const current = samples.at(-1)
   const chartSamples = useMemo(() => threeSecondAverages(samples), [samples])
-  const [recording] = useState(() => new Recording())
+  const [recording] = useState(() => new Recording(draft?.recording))
+  const [storageWarning, setStorageWarning] = useState('')
   const [warning, setWarning] = useState('')
   const [erg] = useState(() => new Erg(bluetooth, setWarning))
-  const [ergEnabled, setErgEnabled] = useState(true)
+  const [ergEnabled, setErgEnabled] = useState(draft?.ergEnabled ?? true)
   const [stopping, setStopping] = useState(false)
-  const [finishing, setFinishing] = useState(false)
+  const [finishing, setFinishing] = useState(finishDraft ?? false)
   const capable = state.trainer.status === 'connected' && ['locked', 'ready'].includes(state.control)
-  const [demo] = useState(() => ![state.trainer, state.heart].some(device =>
+  const [demo] = useState(() => draft?.demo ?? ![state.trainer, state.heart].some(device =>
     device.status === 'connected' || device.status === 'connecting'))
   const complete = elapsed >= total
   const running = clock.startedAt !== undefined && !complete
@@ -52,11 +57,35 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
   const adjustedFtp = ftp * intensity / 100
   const target = targetWatts(workout, elapsed, ftp, changes)
 
+  function checkpoint(position: number) {
+    const saved = recording.snapshot(samples)
+    if (!saved) return
+    const next = Math.max(position, saved.samples.at(-1)!.at + 1)
+    void saveDraft({ workout, ftp, weightKg, demo, changes, ergEnabled, recording: saved, position: next })
+      .then(() => setStorageWarning(''))
+      .catch(() => setStorageWarning('Zwischenspeichern fehlgeschlagen. Bitte vor dem Schließen FIT exportieren.'))
+  }
+
+  const autosave = useEffectEvent(() => checkpoint(elapsedAt(clock, total)))
+  const hasSamples = samples.length > 0
+  useEffect(() => {
+    // First reading or changed settings.
+    if (hasSamples) autosave()
+  }, [hasSamples, changes, ergEnabled])
+
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setInterval(autosave, 5_000)
+    return () => window.clearInterval(timer)
+  }, [running])
+
   function pause(finished = false) {
     const current = finished ? total : elapsedAt(clock, total)
     setElapsed(Math.floor(current))
     setClock({ base: current })
     recording.pause(samples.at(-1))
+    // Start the write before a backgrounded web view can suspend React.
+    checkpoint(current)
     setStopping(true)
     void erg.stop().finally(() => setStopping(false))
   }
@@ -127,6 +156,7 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
   }
 
   function skipInterval() {
+    checkpoint(end)
     setElapsed(end)
     setClock({ base: end, startedAt: running && end < total ? performance.now() : undefined })
   }
@@ -143,13 +173,14 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
 
   function saveWorkout() {
     const ride = summarizeRide(workout, recording, samples, ftp, changes, demo)
-    return onExit(ride && { workout, ride, chart: chartSamples })
+    const saved = recording.snapshot(samples)
+    return onExit(ride && saved && { workout, ride, recording: saved })
   }
 
   if (finishing || complete) {
     return <WorkoutExport recording={recording} samples={samples} demo={demo}
-      warning={warning} stopping={stopping} onExit={saveWorkout}
-      onBack={complete ? undefined : () => setFinishing(false)} />
+      warning={[warning, storageWarning].filter(Boolean).join(' ')} stopping={stopping} onExit={saveWorkout}
+      onLeave={onLeave} onBack={complete ? undefined : () => setFinishing(false)} />
   }
 
   return (
@@ -190,6 +221,7 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
       </div>
       <div className="text-center text-xs text-muted tablet:col-span-2">
         {warning && <p role="alert" className="text-red-400">{warning}</p>}
+          {storageWarning && <p role="alert" className="text-red-400">{storageWarning}</p>}
         <span role="status">
           {demo ? 'Demo' : state.trainer.status === 'lost' ? 'Rolle getrennt' :
             state.trainer.status === 'connecting' ? 'Rolle wird verbunden …' :

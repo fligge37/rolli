@@ -23,20 +23,25 @@ export function encodeFit(startedAt: number, periods: Period[], samples: Recorde
 
   const timer = (second: number, eventType: 'start' | 'stopAll') =>
     write<EventMesg>(msg.EVENT, { event: 'timer', eventType, timestamp: startTime + second })
-  // FIT power is unsigned. Use the same values for records and summary.
+  // FIT power is unsigned. Leave unsupported values missing, preserving real zeros.
   const readings = samples.map(sample => ({
-    ...sample, watts: sample.watts === undefined ? undefined : Math.max(0, sample.watts),
-    bpm: uint8(sample.bpm), cadence: uint8(sample.cadence),
+    ...sample,
+    watts: sample.watts !== undefined && sample.watts >= 0 ? sample.watts : undefined,
+    bpm: uint8(sample.bpm),
+    cadence: sample.cadence !== undefined && sample.cadence >= 0 && sample.cadence < 255 ? sample.cadence : undefined,
   }))
   let index = 0
   for (const { start, end } of periods) {
     timer(start, 'start')
     while (index < readings.length && readings[index].second < end) {
       const sample = readings[index++]
-      const { metrics } = sample
+      const { metrics, cadence } = sample
       write<RecordMesg>(msg.RECORD, {
         timestamp: startTime + sample.second,
-        power: sample.watts, heartRate: sample.bpm, cadence: sample.cadence,
+        power: sample.watts, heartRate: sample.bpm,
+        // FTMS measures half revolutions per minute. FIT splits these across two fields.
+        cadence: cadence === undefined ? undefined : Math.floor(cadence),
+        fractionalCadence: cadence === undefined ? undefined : cadence % 1,
         speed: metrics?.speed, distance: metrics?.distance,
         calories: metrics && calories(metrics),
       })

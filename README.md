@@ -50,11 +50,21 @@ Die Vorschläge entstehen ausschließlich auf dem Gerät und funktionieren nach 
 
 Die Anbindung steht in [erg.ts](src/ble/erg.ts). Hinweise zur Schnittstelle stehen in der [Bluetooth-Dokumentation](src/ble/README.md).
 
+## Unterbrochene Workouts
+
+Rolli speichert den ersten Messpunkt und danach alle fünf Sekunden einen lokalen Zwischenstand in IndexedDB. Pause, Wechsel in den Hintergrund, Intervallsprung, Änderungen an Intensität oder ERG und das Trainingsende lösen ebenfalls eine Sicherung aus. Ein harter Abbruch kann die Messwerte seit der letzten erfolgreichen Sicherung kosten. Beim Wechsel in den Hintergrund kann das System einen laufenden Schreibvorgang unterbrechen.
+
+Nach einem Neustart erscheint die gesicherte Fahrt auf der Startseite. Verbinde dort zuerst deine Geräte. **Fortsetzen** öffnet die Fahrt pausiert mit den bisherigen Einstellungen. Erst ▶ startet die Aufzeichnung und gegebenenfalls die ERG-Steuerung. Die Unterbrechung zählt als Pause. **Zum Abschluss** führt direkt zu Export und Speichern. **Verwerfen** löscht den Zwischenstand nach Rückfrage.
+
+Zum Testen eine Demo starten, die Intensität ändern, kurz warten und die Seite neu laden. Die Fahrt wieder öffnen, mit ▶ fortsetzen und mit ■ beenden. Nach dem Speichern und einem weiteren Neuladen sollte die Fahrt nur noch im Verlauf erscheinen.
+
 ## Export und Wiederholen
 
 Nach dem letzten Intervall oder über ■ kannst du **FIT exportieren** wählen. Im Browser wird die Datei heruntergeladen. Auf dem iPhone öffnet sich der Teilen-Dialog. Die Datei enthält Indoor-Radfahren, Startzeit, aktive Zeit, Pausen und die verfügbaren Messwerte für Watt, Puls und Trittfrequenz. Bei vorhandenen Wattwerten enthält sie auch die berechnete Strecke, Geschwindigkeit und Kalorien. Das Körpergewicht wird nicht exportiert. Demo-Dateien sind im Namen gekennzeichnet.
 
-Die Datei kannst du auf den Webseiten von [Garmin Connect](https://connect.garmin.com/app/import-data), [Suunto](https://fit.suunto.com/) und [Strava](https://www.strava.com/upload/select) importieren. **FIT exportieren** funktioniert unabhängig von der Strava-Verbindung und löst selbst keinen Upload aus. Prüfe den Export vor der Rückkehr zur Übersicht. Danach kannst du die Fahrt nicht erneut aus Rolli exportieren.
+Direkter FIT-Export, späterer Export aus dem Verlauf und Strava verwenden dieselben ungeglätteten Sekundenwerte. Rolli übernimmt pro Sekunde den jeweils letzten Sensorwert, sofern er jünger als drei Sekunden ist. Das ist kein Mitschnitt jedes Bluetooth-Pakets. Der gleitende Durchschnitt wird ausschließlich für das Diagramm gebildet. Im FIT-Format bleiben halbe U/min über `fractionalCadence` erhalten. Negative Leistung bleibt lokal gespeichert und wird im vorzeichenlosen FIT-Leistungsfeld ausgelassen. Echte Nullwerte werden übertragen.
+
+Die Datei kannst du auf den Webseiten von [Garmin Connect](https://connect.garmin.com/app/import-data), [Suunto](https://fit.suunto.com/) und [Strava](https://www.strava.com/upload/select) importieren. **FIT exportieren** funktioniert unabhängig von der Strava-Verbindung und löst selbst keinen Upload aus. Für neue Fahrten kannst du unter **Vergangene Workouts** die Fahrt öffnen und erneut **FIT exportieren** wählen.
 
 ### Strava auf dem iPhone oder iPad
 
@@ -80,7 +90,9 @@ Wenn du nach dem Training zur Übersicht zurückkehrst, legt Rolli die Fahrt unt
 
 Tippe die Kachel an, um die [Rückschau](src/screens/WorkoutReview.tsx) mit dem damaligen Diagramm zu öffnen. **TOTAL** zeigt aktive Zeit und Plandauer. **INTERVALLE** zeigt, in wie vielen der geplanten Intervalle Rolli mindestens eine Sekunde aufgezeichnet hat. **Wiederholen** öffnet den ursprünglichen Plan mit aktueller FTP und aktuellem Gewicht. Erst ▶ startet die neue Einheit.
 
-Der [Verlauf](src/history.ts) umfasst bis zu 30 Einträge auf diesem Gerät. Die Zusammenfassungen liegen unter `rolli.rides`, die geglätteten Diagrammwerte in IndexedDB unter `rolli.charts`. Die Rohdaten für den FIT-Export bleiben nur bis zur Rückkehr zur Übersicht verfügbar. Bisherige Pläne aus `rolli.plans` oder dem älteren `rolli.history` bleiben als Trainingspläne ohne nachträglich geschätzte Messwerte zugänglich.
+Der [Verlauf](src/history.ts) umfasst bis zu 30 Einträge auf diesem Gerät. [storage.ts](src/storage.ts) verwaltet die IndexedDB-Datenbank `rolli.charts` (Version 2). Beim Abschluss speichert eine Transaktion die Zusammenfassungen in `history`, legt die Rohdaten mit Startzeit und aktiven Zeitabschnitten in `charts` ab und entfernt den zugehörigen Zwischenstand aus `drafts`. Beim Entfernen der ältesten Fahrt entfallen auch ihre Rohdaten. Sichere wichtige FIT-Dateien daher zusätzlich außerhalb der App.
+
+Beim ersten Speichern übernimmt Rolli den bisherigen Verlauf aus `rolli.rides`, `rolli.plans` oder `rolli.history`. Ältere Diagramme und Pläne bleiben sichtbar. Für sie ist kein vollständiger FIT-Export möglich, weil die ungeglätteten Sekundenwerte und Zeitabschnitte fehlen.
 
 [recording.ts](src/recording.ts) erfasst die Zeit unabhängig von übersprungenen Intervallen. [fit.ts](src/fit.ts) erzeugt die Aktivitätsdatei mit dem Garmin FIT SDK. [export.ts](src/export.ts) startet den Download oder übergibt die Datei an das [iOS-Plugin](ios/App/App/WorkoutPlugin.swift).
 

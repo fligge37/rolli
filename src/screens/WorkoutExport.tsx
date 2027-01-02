@@ -9,14 +9,26 @@ type Props = {
   warning: string
   stopping: boolean
   onExit: () => Promise<void>
+  onLeave: () => void
   onBack?: () => void
 }
 
-export function WorkoutExport({ recording, samples, demo, warning, stopping, onExit, onBack }: Props) {
+export function WorkoutExport({ recording, samples, demo, warning, stopping, onExit, onLeave, onBack }: Props) {
   const [busy, setBusy] = useState<'fit' | 'strava' | 'save' | null>(null)
   const [message, setMessage] = useState('')
   const [exported, setExported] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [strava, setStrava] = useState<'ready' | 'pending' | 'uploaded'>('ready')
+
+  async function save() {
+    setBusy('save')
+    try {
+      await onExit()
+    } catch {
+      setSaveFailed(true)
+      setBusy(null)
+    }
+  }
 
   async function share() {
     setBusy('fit')
@@ -63,7 +75,7 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
         {stopping && <p role="status">Rolle wird gestoppt …</p>}
         {warning && <p role="alert" className="text-red-400">{warning}</p>}
         {demo && <p>Demo mit simulierten Messwerten</p>}
-        <p>Zurück in der Übersicht findest du deine Trainingswerte und das Diagramm. Die FIT-Datei kannst du nur hier exportieren.</p>
+        <p>Nach dem Speichern kannst du in der Übersicht deine Trainingswerte ansehen und die FIT-Datei erneut exportieren.</p>
       </div>
       <div className="space-y-4">
         <button className="action min-h-11 w-full" disabled={!!busy || stopping} onClick={share}>
@@ -81,12 +93,15 @@ export function WorkoutExport({ recording, samples, demo, warning, stopping, onE
         <p className="text-sm text-muted">
           Die FIT-Datei kannst du bei Garmin Connect, Suunto und Strava im Web hochladen.
         </p>
-        <button className="choice w-full" disabled={!!busy || stopping} onClick={() => {
-          setBusy('save')
-          void onExit()
-        }}>
-          {busy === 'save' ? 'Speichern …' : exported ? 'Zur Übersicht' : 'Ohne Export zur Übersicht'}
+        {saveFailed && <p role="alert" className="text-red-400">
+          Speichern fehlgeschlagen. Exportiere die FIT-Datei zur Sicherheit und versuche es erneut.
+        </p>}
+        <button className="choice w-full" disabled={!!busy || stopping} onClick={save}>
+          {busy === 'save' ? 'Speichern …' : exported ? 'Zur Übersicht' : 'Speichern und zur Übersicht'}
         </button>
+        {saveFailed && <button className="min-h-11 w-full text-purple-300" disabled={!!busy} onClick={() => {
+          if (window.confirm('Ohne Speichern zur Übersicht? Ungesicherte Messwerte gehen verloren.')) onLeave()
+        }}>Ohne Speichern schließen</button>}
         {onBack && <button className="min-h-11 w-full text-purple-300" disabled={!!busy || stopping} onClick={onBack}>
           Zurück zum pausierten Workout
         </button>}

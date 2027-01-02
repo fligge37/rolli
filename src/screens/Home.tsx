@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { bluetooth } from '../ble'
 import type { BluetoothState, Role } from '../ble'
 import { formatTime, workoutDuration } from '../workouts'
-import { rideDate, type HistoryEntry } from '../history'
+import { rideDate, type Draft, type HistoryEntry } from '../history'
+import { activeSeconds } from '../recording'
 import { Icon } from './icons'
 import { WorkoutProfile } from './WorkoutProfile'
 
@@ -101,16 +102,43 @@ type HomeProps = {
   weightValid: boolean
   onWeight: (value: string) => void
   history: HistoryEntry[]
+  drafts: Draft[]
+  storageError: boolean
+  onRecover: (draft: Draft, finish: boolean) => void
+  onDiscard: (draft: Draft) => void
   onFtp: (value: string) => void
   onGenerate: () => void
   onReview: (entry: HistoryEntry) => void
 }
 
-export function Home({ state, ftp, ftpValid, weight, weightValid, history, onFtp, onWeight, onGenerate, onReview }: HomeProps) {
+export function Home({ state, ftp, ftpValid, weight, weightValid, history, onFtp, onWeight, onGenerate, onReview,
+  drafts, storageError, onRecover, onDiscard }: HomeProps) {
   const canStart = ftpValid && weightValid
   return (
     <div className="page">
       <h1 className="sr-only tablet:not-sr-only tablet:col-span-full tablet:text-3xl tablet:font-bold">Rolli</h1>
+      {storageError && <p className="col-span-full text-red-400" role="alert">
+        Lokale Aufzeichnungen konnten nicht geladen werden. Bitte vor dem Schließen FIT exportieren.
+      </p>}
+      {drafts.map(draft => {
+        const complete = draft.position >= workoutDuration(draft.workout)
+        return (
+          <section className="panel col-span-full space-y-3" key={draft.recording.startedAt}>
+            <h2 className="text-muted">{complete ? 'Workout noch nicht gespeichert' : 'Unterbrochenes Workout'}</h2>
+            <div>
+              <h3 className="text-xl font-bold">{draft.workout.name}</h3>
+              <p className="text-sm text-muted">{rideDate(draft.recording)} · {formatTime(activeSeconds(draft.recording.periods))} min
+                {draft.demo && ' · Demo'}</p>
+            </div>
+            {!complete && !draft.demo && <p>Verbinde deine Geräte vor dem Fortsetzen.</p>}
+            <div className="flex flex-wrap gap-2">
+              {!complete && <button className="action min-h-11 flex-1" onClick={() => onRecover(draft, false)}>Fortsetzen</button>}
+              <button className="choice min-h-11 grow px-3" onClick={() => onRecover(draft, true)}>Zum Abschluss</button>
+              <button className="min-h-11 px-2 text-purple-300" onClick={() => onDiscard(draft)}>Verwerfen</button>
+            </div>
+          </section>
+        )
+      })}
       <Devices state={state} />
       <section className="rider-settings panel grid content-between gap-4">
         <label className="cursor-text text-muted">

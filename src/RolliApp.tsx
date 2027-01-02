@@ -5,14 +5,15 @@ import { Home } from './screens/Home'
 import { WorkoutScreen } from './screens/WorkoutScreen'
 import { WorkoutSelector, type WorkoutSelection } from './screens/WorkoutSelector'
 import type { Workout } from './workouts'
-import { addRide, loadHistory, saveHistory, type FinishedRide, type HistoryEntry } from './history'
+import { loadHistory, type Draft, type FinishedRide, type HistoryEntry } from './history'
+import { discardDraft, loadLibrary, saveHistory } from './storage'
 import { WorkoutReview } from './screens/WorkoutReview'
 
 type ListScreen = { name: 'home' | 'selector'; scrollY?: number }
 type Screen =
   | ListScreen
   | { name: 'review'; entry: HistoryEntry; scrollY: number }
-  | { name: 'workout'; workout: Workout; backTo: ListScreen }
+  | { name: 'workout'; workout: Workout; backTo: ListScreen; draft?: Draft; finishDraft?: boolean }
 
 const ftpKey = 'rolli.ftp'
 const weightKey = 'rolli.weightKg'
@@ -26,8 +27,26 @@ export function RolliApp() {
   const [ftp, setFtp] = useState(() => localStorage.getItem(ftpKey) ?? '250')
   const [weight, setWeight] = useState(() => localStorage.getItem(weightKey) ?? '75')
   const weightKg = parseWeight(weight)
-  const [history, setHistory] = useState(() => loadHistory(localStorage))
+  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [drafts, setDrafts] = useState<Draft[]>([])
+  const [storageError, setStorageError] = useState(false)
   const main = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (screen.name !== 'home') return
+    let active = true
+    loadLibrary().then(library => {
+      if (!active) return
+      setHistory(library.history)
+      setDrafts(library.drafts)
+      setStorageError(false)
+    }).catch(() => {
+      if (!active) return
+      setHistory(loadHistory(localStorage))
+      setStorageError(true)
+    })
+    return () => { active = false }
+  }, [screen.name])
 
   useEffect(() => {
     main.current?.focus({ preventScroll: true })
@@ -49,29 +68,42 @@ export function RolliApp() {
     if (parseWeight(value) !== undefined) localStorage.setItem(weightKey, value)
   }
 
+  function removeDraft(startedAt: number) {
+    setDrafts(previous => previous.filter(draft => draft.recording.startedAt !== startedAt))
+  }
+
+  async function discard(draft: Draft) {
+    if (!window.confirm('Die aufgezeichneten Messwerte endgültig verwerfen?')) return
+    try {
+      await discardDraft(draft.recording.startedAt)
+      removeDraft(draft.recording.startedAt)
+    } catch {
+      window.alert('Die Aufzeichnung konnte nicht gelöscht werden.')
+    }
+  }
+
   async function exit(finished?: FinishedRide) {
     if (!finished && screen.name === 'workout') return navigate(screen.backTo)
     if (finished) {
-      const updated = addRide(history, finished)
-      setHistory(updated)
-      try {
-        await saveHistory(updated, finished)
-      } catch {
-        window.alert('Das Workout konnte nicht vollständig auf diesem Gerät gespeichert werden.')
-      }
+      setHistory(await saveHistory(finished))
+      removeDraft(finished.ride.startedAt)
     }
     navigate({ name: 'home' })
   }
 
-  const openWorkout = (workout: Workout) => navigate({
-    name: 'workout', workout,
+  const openWorkout = (workout: Workout, draft?: Draft, finishDraft?: boolean) => navigate({
+    name: 'workout', workout, draft, finishDraft,
     backTo: screen.name === 'selector' ? { name: 'selector', scrollY: window.scrollY } : { name: 'home' },
   })
+  const draft = screen.name === 'workout' ? screen.draft : undefined
+  const rideWeight = draft?.weightKg ?? weightKg
 
   return (
     <main className="focus:outline-none" ref={main} tabIndex={-1}>
       {screen.name === 'home' && (
         <Home state={state} ftp={ftp} history={history} onFtp={updateFtp} ftpValid={validFtp(ftp)}
+          drafts={drafts} onRecover={(item, finish) => openWorkout(item.workout, item, finish)}
+          onDiscard={discard} storageError={storageError}
           weight={weight} onWeight={updateWeight} weightValid={weightKg !== undefined}
           onGenerate={() => navigate({ name: 'selector' })}
           onReview={entry => navigate({ name: 'review', entry, scrollY: window.scrollY })} />
@@ -84,8 +116,9 @@ export function RolliApp() {
         <WorkoutSelector ftp={Number(ftp)} range={state.range} selection={selection} onChange={setSelection}
           onBack={() => navigate({ name: 'home' })} onWorkout={openWorkout} />
       )}
-      {screen.name === 'workout' && weightKg !== undefined && (
-        <WorkoutScreen workout={screen.workout} ftp={Number(ftp)} weightKg={weightKg} state={state} onExit={exit} />
+      {screen.name === 'workout' && rideWeight !== undefined && (
+        <WorkoutScreen workout={screen.workout} ftp={draft?.ftp ?? Number(ftp)} weightKg={rideWeight} state={state}
+          draft={draft} finishDraft={screen.finishDraft} onExit={exit} onLeave={() => navigate({ name: 'home' })} />
       )}
     </main>
   )

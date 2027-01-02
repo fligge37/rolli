@@ -33,8 +33,16 @@ test('FIT enthält echte Zeitstempel, Pausen und Messlücken, keine übersprunge
   assert.deepEqual(data.eventMesgs.map(m => m.eventType), ['start', 'stopAll', 'start', 'stopAll'])
   assert.deepEqual(data.recordMesgs.map(m => (m.timestamp - start) / 1000), [0, 1, 12, 13])
   assert.deepEqual(data.recordMesgs.map(m => m.power), [120, 0, undefined, 150])
-  assert.deepEqual(data.recordMesgs.map(m => m.cadence), [81, 0, undefined, undefined])
+  assert.deepEqual(data.recordMesgs.map(m => m.cadence), [80, 0, undefined, undefined])
+  assert.deepEqual(data.recordMesgs.map(m => m.fractionalCadence), [0.5, 0, undefined, undefined])
   assert.deepEqual(data.recordMesgs.map(m => m.heartRate), [105, undefined, 120, undefined])
+})
+
+test('FIT unterscheidet negative, nicht darstellbare Leistung von gemessenen null Watt', () => {
+  const samples = [-3, 0, 400].map((watts, second) => ({ second, at: second, watts }))
+  const data = decode(encodeFit(start, [{ start: 0, end: 3 }], samples, false))
+  assert.deepEqual(data.recordMesgs.map(m => m.power), [undefined, 0, 400])
+  assert.equal(data.sessionMesgs[0].avgPower, 200)
 })
 
 test('Eine Stunde Demo lässt sich als vollständige FIT-Datei lesen', () => {

@@ -1,5 +1,5 @@
-import { average, type Intensity, type Sample } from './ride.ts'
-import { activeSeconds, type RecordedSample, type Recording } from './recording.ts'
+import { average, type Intensity } from './ride.ts'
+import { activeSeconds, type RecordedSample, type Recording, type RecordedRide } from './recording.ts'
 import { calories } from './rideMetrics.ts'
 import { intervalAt, rememberPlan, type Workout } from './workouts.ts'
 
@@ -20,7 +20,17 @@ export type RideSummary = {
 }
 
 export type HistoryEntry = { workout: Workout; ride?: RideSummary }
-export type FinishedRide = { workout: Workout; ride: RideSummary; chart: Sample[] }
+export type FinishedRide = { workout: Workout; ride: RideSummary; recording: RecordedRide }
+export type Draft = {
+  workout: Workout
+  recording: RecordedRide
+  position: number
+  ftp: number
+  weightKg: number
+  changes: Intensity[]
+  demo: boolean
+  ergEnabled: boolean
+}
 
 export function summarizeRide(workout: Workout, recording: Recording, samples: RecordedSample[],
   ftp: number, changes: Intensity[], demo: boolean): RideSummary | undefined {
@@ -38,7 +48,7 @@ export function summarizeRide(workout: Workout, recording: Recording, samples: R
   }
 }
 
-export function rideDate(ride: RideSummary) {
+export function rideDate(ride: Pick<RideSummary, 'startedAt'>) {
   return new Date(ride.startedAt).toLocaleString('de-DE', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
@@ -63,52 +73,8 @@ export function loadHistory(storage: Storage): HistoryEntry[] {
 }
 
 export function addRide(history: HistoryEntry[], { workout, ride }: FinishedRide): HistoryEntry[] {
-  // Replace only legacy plan placeholders. Each recorded attempt has its own results.
+  // Replace the same attempt or a legacy placeholder, keeping distinct repeats.
   const key = JSON.stringify(workout)
-  return [{ workout, ride }, ...history.filter(item => item.ride || JSON.stringify(item.workout) !== key)].slice(0, 30)
-}
-
-// Keep the large chart series out of localStorage and load only the selected ride.
-function openCharts(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('rolli.charts', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('charts')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function saveHistory(history: HistoryEntry[], finished: FinishedRide) {
-  localStorage.setItem(historyKey, JSON.stringify(history))
-  const db = await openCharts()
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction('charts', 'readwrite')
-      transaction.oncomplete = () => resolve()
-      transaction.onabort = () => reject(transaction.error)
-      const store = transaction.objectStore('charts')
-      store.put(finished.chart, finished.ride.startedAt)
-      const keys = store.getAllKeys()
-      keys.onsuccess = () => {
-        for (const key of keys.result) {
-          if (!history.some(entry => entry.ride?.startedAt === key)) store.delete(key)
-        }
-      }
-    })
-  } finally {
-    db.close()
-  }
-}
-
-export async function loadChart(startedAt: number) {
-  const db = await openCharts()
-  try {
-    return await new Promise<Sample[] | undefined>((resolve, reject) => {
-      const request = db.transaction('charts').objectStore('charts').get(startedAt)
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-  } finally {
-    db.close()
-  }
+  return [{ workout, ride }, ...history.filter(item => item.ride
+    ? item.ride.startedAt !== ride.startedAt : JSON.stringify(item.workout) !== key)].slice(0, 30)
 }

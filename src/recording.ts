@@ -3,6 +3,7 @@ import { advanceRide, type RideMetrics } from './rideMetrics.ts'
 
 export type RecordedSample = Sample & { second: number; metrics?: RideMetrics }
 export type Period = { start: number; end: number }
+export type RecordedRide = { startedAt: number; periods: Period[]; samples: RecordedSample[] }
 
 export function activeSeconds(periods: Period[]) {
   return periods.reduce((time, p) => time + p.end - p.start, 0)
@@ -36,6 +37,15 @@ export class Recording {
   private origin = 0
   private activeSince?: number
 
+  constructor(saved?: RecordedRide) {
+    if (!saved) return
+    this.startedAt = saved.startedAt
+    this.periods = saved.periods.map(period => ({ ...period }))
+    // performance.now() starts over on reload. Count the interruption as a pause.
+    const elapsed = Math.max(Date.now() - saved.startedAt, (this.periods.at(-1)?.end ?? 0) * 1000)
+    this.origin = performance.now() - elapsed
+  }
+
   start() {
     if (this.activeSince !== undefined) return
     if (this.startedAt === undefined) {
@@ -49,14 +59,24 @@ export class Recording {
     return Math.floor((performance.now() - this.origin) / 1000)
   }
 
-  pause(last?: RecordedSample) {
-    if (this.activeSince === undefined) return
+  private closePeriod(periods: Period[], last?: RecordedSample) {
     const start = this.activeSince
-    this.activeSince = undefined
-    if (!last || last.second < start) return
+    if (start === undefined || !last || last.second < start) return
     const end = Math.max(last.second + 1, this.second())
-    const prior = this.periods.at(-1)
+    const prior = periods.at(-1)
     if (prior && prior.end >= start) prior.end = end
-    else this.periods.push({ start, end })
+    else periods.push({ start, end })
+  }
+
+  pause(last?: RecordedSample) {
+    this.closePeriod(this.periods, last)
+    this.activeSince = undefined
+  }
+
+  snapshot(samples: RecordedSample[]): RecordedRide | undefined {
+    if (this.startedAt === undefined || !samples.length) return
+    const periods = this.periods.map(period => ({ ...period }))
+    this.closePeriod(periods, samples.at(-1))
+    return { startedAt: this.startedAt, periods, samples }
   }
 }

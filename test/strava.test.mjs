@@ -20,8 +20,13 @@ test('FIT-Teilen und Strava bleiben unabhängig, auch nach Fehler oder erfolgrei
   t.after(() => { delete globalThis.webkit; delete globalThis.Capacitor })
   const { exportFit, exportStrava, hasStrava } = await import('../src/export.ts')
   assert.equal(hasStrava, true)
-  const recording = { startedAt: Date.UTC(2026, 11, 27, 8, 15), periods: [{ start: 0, end: 1 }] }
-  const samples = [{ second: 0, at: 0, watts: 120, bpm: 105 }]
+  const recording = { startedAt: Date.UTC(2026, 11, 27, 8, 15), periods: [{ start: 0, end: 4 }] }
+  const samples = [
+    { second: 0, at: 0, watts: 120, bpm: 105, cadence: 80 },
+    { second: 1, at: 1, watts: 540, bpm: 135, cadence: 93.5 },
+    { second: 2, at: 2, watts: 0, cadence: 0 },
+    { second: 3, at: 3, bpm: 132 },
+  ]
   assert.equal(await exportFit(recording, samples, false), 'geteilt')
   assert.deepEqual(calls.map(c => c.method), ['shareFit'])
   await assert.rejects(exportStrava(recording, samples, false), /Offline/)
@@ -32,7 +37,14 @@ test('FIT-Teilen und Strava bleiben unabhängig, auch nach Fehler oder erfolgrei
   assert.deepEqual(calls.map(c => c.method), ['shareFit', 'upload', 'shareFit', 'upload', 'shareFit'])
   const file = calls[0].options
   assert.equal(file.name, 'Rolli-2026-12-27T08-15-00Z.fit')
-  assert.ok(new Decoder(Stream.fromByteArray(Buffer.from(file.data, 'base64'))).checkIntegrity())
+  const decoder = new Decoder(Stream.fromByteArray(Buffer.from(file.data, 'base64')))
+  assert.ok(decoder.checkIntegrity())
+  const { messages, errors } = decoder.read()
+  assert.deepEqual(errors, [])
+  assert.deepEqual(messages.recordMesgs.map(m => m.power), [120, 540, 0, undefined])
+  assert.deepEqual(messages.recordMesgs.map(m => m.heartRate), [105, 135, undefined, 132])
+  assert.deepEqual(messages.recordMesgs.map(m => m.cadence === undefined ? undefined :
+    m.cadence + (m.fractionalCadence ?? 0)), [80, 93.5, 0, undefined])
   calls.forEach(c => assert.deepEqual(c.options, file))
   await exportStrava(recording, samples, true)
   assert.equal(calls.at(-1).method, 'manage')
