@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { formatTime, powerZone, targetAt, workoutDuration, zoneColors } from '../workouts'
 import type { Workout } from '../workouts'
-import type { Intensity, Sample } from '../ride'
+import { targetWatts, type Intensity, type Sample } from '../ride'
 
 type ChartProps = {
   workout: Workout
@@ -126,8 +126,9 @@ export const WorkoutChart = memo(function WorkoutChart(props: ChartProps) {
 
   function inspect(event: React.PointerEvent<HTMLCanvasElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect()
-    const time = Math.min(total - 1, Math.round((event.clientX - left - margin) / (width - 2 * margin) * total))
-    setCursor(event.clientX <= left + width - margin && time >= 0 && time <= props.elapsed ? time : undefined)
+    const position = (event.clientX - left - margin) / (width - 2 * margin)
+    const end = props.elapsed >= total ? total - 1 : total
+    setCursor(position >= 0 && position <= 1 ? Math.min(end, Math.round(position * total)) : undefined)
   }
 
   useEffect(() => {
@@ -149,18 +150,24 @@ export const WorkoutChart = memo(function WorkoutChart(props: ChartProps) {
         onPointerLeave={() => setCursor(undefined)}
         onPointerUp={() => setCursor(undefined)}
         onPointerCancel={() => setCursor(undefined)}
-        aria-label="Intervallprofil mit gemessener Leistung links, Puls und Trittfrequenz rechts. Die weiße Linie zeigt die aktuelle Zeit." />
+        aria-label="Intervallprofil mit Leistung links, Puls und Trittfrequenz rechts. Die weiße Linie zeigt die aktuelle Zeit. Zum Ablesen der Sollleistung oder Messwerte über das Diagramm ziehen." />
       {cursor !== undefined && (
         <div className="pointer-events-none absolute top-1 bottom-[23px]" style={{ insetInline: margin }}>
           <div className="absolute h-full border-l border-dashed border-white/80" style={{ left: cursor / total * 100 + '%' }} />
         </div>
       )}
       {cursor !== undefined && (
-        <figcaption className="absolute inset-x-0 -top-4 flex justify-center gap-3 text-xs tabular-nums">
+        <figcaption className="pointer-events-none absolute inset-x-0 -top-4 flex justify-center gap-3 text-xs tabular-nums">
           <span>{formatTime(cursor)}</span>
-          <span className="text-power">{sample?.watts ?? '–'} Watt</span>
-          <span className="text-pulse">{sample?.bpm ?? '–'} Puls</span>
-          <span className="text-rpm">{sample?.cadence ?? '–'} RPM</span>
+          {sample ? (
+            <>
+              <span className="text-power">{sample.watts ?? '–'} Watt</span>
+              <span className="text-pulse">{sample.bpm ?? '–'} Puls</span>
+              <span className="text-rpm">{sample.cadence ?? '–'} RPM</span>
+            </>
+          ) : (
+            <span className="text-power">Soll {targetWatts(props.workout, cursor, props.ftp, props.changes)} Watt</span>
+          )}
         </figcaption>
       )}
     </figure>

@@ -50,7 +50,7 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
   const next = workout.intervals[index + 1]
   const intensity = changes[changes.length - 1].percent
   const adjustedFtp = ftp * intensity / 100
-  const target = targetWatts(workout, elapsed, adjustedFtp)
+  const target = targetWatts(workout, elapsed, ftp, changes)
 
   function pause(finished = false) {
     const current = finished ? total : elapsedAt(clock, total)
@@ -104,14 +104,14 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
       setSamples(previous => {
         const lastSample = previous.at(-1)
         if (lastSample?.at === at || lastSample?.second === second) return previous
-        const sample = demo ? demoSample(at, targetWatts(workout, at, adjustedFtp), lastSample) : measured
+        const sample = demo ? demoSample(at, targetWatts(workout, at, ftp, changes), lastSample) : measured
         return [...previous, recordSample(sample, second, weightKg, lastSample)]
       })
     }
     tick()
     const timer = window.setInterval(tick, 250)
     return () => window.clearInterval(timer)
-  }, [clock, demo, adjustedFtp, running, total, workout, recording, weightKg])
+  }, [clock, demo, ftp, changes, running, total, workout, recording, weightKg])
 
   function toggleClock() {
     if (running) {
@@ -165,7 +165,7 @@ export function WorkoutScreen({ workout, ftp, weightKg, state, onExit }: {
             ? 'Nächstes: ' + formatTime(next.seconds) + ' - ' + intervalLabel(next, adjustedFtp) + 'W - Z' + powerZone(next.ftp * intensity / 100)
             : 'Letztes Intervall'}
         </p>
-        <div className="mt-auto flex min-h-0 max-h-[482px] flex-1 flex-col tablet:max-h-none tablet:pt-2">
+        <div className="mt-auto flex min-h-0 max-h-[482px] flex-1 flex-col pt-5 tablet:max-h-none">
           <WorkoutChart workout={workout} ftp={ftp} changes={changes} elapsed={elapsed} samples={chartSamples} />
           <div className="mt-3 flex items-center justify-center gap-9 tablet:gap-11" aria-label="Trainingssteuerung">
             <button className="grid size-11 place-items-center rounded-full bg-[#262628] tablet:size-12"

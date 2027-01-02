@@ -30,6 +30,16 @@ test('Rampen, Intensität und Zonen verwenden die FTP', () => {
   assert.equal(powerZone(236 / 250), 4)
 })
 
+test('Die Sollleistung folgt der zum gewählten Zeitpunkt gültigen Intensität', () => {
+  const plan = makeWorkout('hard', 20)
+  const changes = [{ at: 0, percent: 105 }, { at: 360, percent: 90 }]
+  assert.equal(targetWatts(plan, 0, 250, changes), 105)
+  assert.equal(targetWatts(plan, 120, 250, changes), 126)
+  assert.equal(targetWatts(plan, 359, 250, changes), 163)
+  assert.equal(targetWatts(plan, 360, 250, changes), 203)
+  assert.equal(targetWatts(plan, 1200, 250, changes), 90)
+})
+
 test('Rolle und Puls liefern unabhängig voneinander frische Werte oder Lücken', () => {
   const at = Date.now()
   const bike = { at, values: { watts: 203, cadence: 91.5 } }

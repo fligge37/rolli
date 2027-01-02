@@ -5,10 +5,12 @@ import type { Workout } from './workouts.ts'
 export type Sample = { at: number; watts?: number; cadence?: number; bpm?: number }
 export type Intensity = { at: number; percent: number }
 
-export function targetWatts(workout: Workout, at: number, ftp: number) {
+export function targetWatts(workout: Workout, at: number, ftp: number, changes?: Intensity[]) {
   const { interval, end } = intervalAt(workout, at)
   const progress = 1 - (end - at) / interval.seconds
-  return Math.round(targetAt(interval, progress) * ftp)
+  const percent = changes?.findLast(change => change.at <= at)?.percent ?? 100
+  const adjustedFtp = ftp * percent / 100
+  return Math.round(targetAt(interval, progress) * adjustedFtp)
 }
 
 export function demoSample(at: number, target: number, previous?: Sample): Sample {
