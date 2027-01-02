@@ -1,29 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
 import { durationOptions, makeWorkout, readinessOptions, intervalLabel, type Readiness, type Workout } from '../workouts'
-import { getWorkoutSuggestions, hasAppleWorkouts } from '../workoutSuggestions'
+import { fitsPowerRange, getWorkoutSuggestions, hasAppleWorkouts } from '../workoutSuggestions'
 import type { WorkoutSuggestion } from '../suggestionPlan'
 import type { PowerRange } from '../ble/protocol'
 import { Icon } from './icons'
 import { WorkoutProfile } from './WorkoutProfile'
 
-type Props = { ftp: number; range?: PowerRange; onBack: () => void; onWorkout: (workout: Workout) => void }
+export type WorkoutSelection = {
+  readiness: Readiness
+  minutes: number
+  goal: string
+  suggestions: WorkoutSuggestion[]
+}
 
-export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
-  const [readiness, setReadiness] = useState<Readiness>('steady')
-  const [minutes, setMinutes] = useState(45)
-  const [goal, setGoal] = useState('')
-  const [suggestions, setSuggestions] = useState<WorkoutSuggestion[]>([])
+type Props = {
+  ftp: number
+  range?: PowerRange
+  selection: WorkoutSelection
+  onChange: (selection: WorkoutSelection) => void
+  onBack: () => void
+  onWorkout: (workout: Workout) => void
+}
+
+export function WorkoutSelector({ ftp, range, selection, onChange, onBack, onWorkout }: Props) {
+  const { readiness, minutes, goal, suggestions } = selection
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef<AbortController | null>(null)
 
   useEffect(() => () => pending.current?.abort(), [])
 
-  function reset() {
+  function reset(changes: Partial<WorkoutSelection> = {}) {
     pending.current?.abort()
     setLoading(false)
     setError('')
-    setSuggestions([])
+    onChange({ ...selection, ...changes, suggestions: [] })
   }
 
   async function generate() {
@@ -33,7 +44,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
     setError('')
     try {
       const plans = await getWorkoutSuggestions({ readiness, minutes, goal, ftp, range }, controller.signal)
-      if (!controller.signal.aborted) setSuggestions(plans)
+      if (!controller.signal.aborted) onChange({ ...selection, suggestions: plans })
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Vorschläge nicht verfügbar.')
     } finally {
@@ -57,8 +68,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
           {readinessOptions.map(option => (
             <button key={option.value} className="choice" aria-pressed={option.value === readiness}
               onClick={() => {
-                if (option.value !== readiness) reset()
-                setReadiness(option.value)
+                if (option.value !== readiness) reset({ readiness: option.value })
               }}>{option.label}</button>
           ))}
         </div>
@@ -70,8 +80,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
           {durationOptions.map(option => (
             <button key={option} className="choice text-sm max-[375px]:text-xs" aria-pressed={minutes === option}
               onClick={() => {
-                if (option !== minutes) reset()
-                setMinutes(option)
+                if (option !== minutes) reset({ minutes: option })
               }}>{option} Min.</button>
           ))}
         </div>
@@ -82,10 +91,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
             Trainingsziel (optional)
             <input value={goal} maxLength={300} placeholder="z. B. längere Anstiege fahren"
               className="mt-2 block min-h-11 w-full rounded-xs bg-white/5 px-3 text-white"
-              onChange={event => {
-                reset()
-                setGoal(event.target.value)
-              }} />
+              onChange={event => reset({ goal: event.target.value })} />
           </label>
           <p className="my-3 text-sm text-muted tablet:row-start-2 tablet:mb-0 tablet:self-center">
             Apple Intelligence erstellt die Vorschläge direkt auf diesem Gerät.
@@ -104,6 +110,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
       <div className={'col-span-full grid grid-cols-1 gap-2.5 tablet:gap-4 ' + (suggestions.length ? 'tablet:lg:grid-cols-3' : '')}>
         {previews.map(({ workout, reason }) => {
           const peak = Math.max(...workout.intervals.map(interval => interval.ftp))
+          const outOfRange = suggestions.length > 0 && !fitsPowerRange(workout, ftp, range)
           return (
             <section key={workout.name} className="panel @container">
               <div className="flex h-full flex-col @xl:grid @xl:grid-cols-2 @xl:gap-x-6">
@@ -118,7 +125,8 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
                 <div>
                   <p className="text-sm text-muted">{minutes} min · {workout.intervals.length} Intervalle · max. {Math.round(peak * ftp)} W</p>
                   <p className="mt-1 text-sm text-muted">Einrollen mit {intervalLabel(workout.intervals[0], ftp)} W</p>
-                  <button className="action mt-5 min-h-11 w-full" aria-label={workout.name + ' öffnen'}
+                  {outOfRange && <p className="mt-2 text-sm text-red-400">Die Zielwerte liegen außerhalb des Leistungsbereichs deiner Rolle.</p>}
+                  <button className="action mt-5 min-h-11 w-full" aria-label={workout.name + ' öffnen'} disabled={outOfRange}
                     onClick={() => onWorkout(workout)}>Workout öffnen</button>
                 </div>
               </div>
@@ -127,7 +135,7 @@ export function WorkoutSelector({ ftp, range, onBack, onWorkout }: Props) {
         })}
       </div>
       {suggestions.length > 0 && (
-        <button className="choice col-span-full min-h-11 w-full" onClick={reset}>Lokales Workout anzeigen</button>
+        <button className="choice col-span-full min-h-11 w-full" onClick={() => reset()}>Lokales Workout anzeigen</button>
       )}
     </div>
   )

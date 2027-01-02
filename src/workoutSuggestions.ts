@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { ergWatts } from './ble/erg.ts'
 import type { PowerRange } from './ble/protocol.ts'
+import type { Workout } from './workouts.ts'
 import { parseApplePlans, parseRequest, toSuggestion, type SuggestionRequest } from './suggestionPlan.ts'
 
 type Options = SuggestionRequest & { ftp: number; range?: PowerRange }
@@ -27,6 +28,11 @@ async function devicePlans(request: SuggestionRequest, signal?: AbortSignal) {
   }
 }
 
+export function fitsPowerRange(workout: Workout, ftp: number, range?: PowerRange) {
+  return workout.intervals.every(({ from, ftp: target }) =>
+    [from ?? target, target].every(factor => ergWatts(Math.round(ftp * factor), range) !== undefined))
+}
+
 export async function getWorkoutSuggestions(options: Options, signal?: AbortSignal) {
   const request = parseRequest(options)
   const { ftp, range } = options
@@ -37,12 +43,8 @@ export async function getWorkoutSuggestions(options: Options, signal?: AbortSign
   const plans = await devicePlans(request, signal)
   return plans.map(plan => {
     const suggestion = toSuggestion(plan, request.minutes)
-    for (const { from, ftp: target } of suggestion.workout.intervals) {
-      for (const factor of [from ?? target, target]) {
-        if (ergWatts(Math.round(ftp * factor), range) === undefined) {
-          throw new Error('Die Zielwerte passen nicht zum Leistungsbereich deiner Rolle.')
-        }
-      }
+    if (!fitsPowerRange(suggestion.workout, ftp, range)) {
+      throw new Error('Die Zielwerte passen nicht zum Leistungsbereich deiner Rolle.')
     }
     return suggestion
   })

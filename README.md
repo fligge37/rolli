@@ -30,6 +30,9 @@ Der Einstieg liegt in [RolliApp.tsx](src/RolliApp.tsx). Die App verwendet React,
 2. Im Ordner `rolli/` mit `npm run ios:sync` die App aktualisieren und sie über Xcode auf dem Gerät starten.
 3. **Workout** öffnen, Tagesform und Dauer wählen. Als optionales Ziel zum Beispiel „Längere Anstiege fahren“ eingeben und **3 KI-Vorschläge erstellen** antippen.
 4. Eine der drei Karten über **Workout öffnen** auswählen und vor dem Start das Profil prüfen. Erst ▶ startet die Einheit.
+5. Mit ■ kommst du vor dem Start zur gleichen Stelle in der Auswahl zurück. Auch wenn du auf der Startseite die FTP änderst und wieder **Workout** öffnest, bleiben die drei Profile erhalten. Rolli berechnet die Wattwerte mit der aktuellen FTP.
+
+Die Auswahl bleibt für die laufende App-Sitzung erhalten. Änderst du Tagesform, Dauer oder Trainingsziel, wechselt Rolli wie bei **Lokales Workout anzeigen** zur lokalen Vorschau.
 
 Die Vorschläge entstehen ausschließlich auf dem Gerät und funktionieren nach dem Modelldownload offline. Im Browser und bei fehlender Modellverfügbarkeit bleibt das lokale Workout nutzbar.
 

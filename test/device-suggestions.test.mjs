@@ -25,11 +25,16 @@ test('Alle drei Vorschläge kommen in einem Aufruf vom Gerät, ohne Netzwerkanfr
     delete globalThis.Capacitor
   })
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unerwarteter Web-Aufruf') })
-  const { getWorkoutSuggestions, hasAppleWorkouts } = await import('../src/workoutSuggestions.ts')
+  const { fitsPowerRange, getWorkoutSuggestions, hasAppleWorkouts } = await import('../src/workoutSuggestions.ts')
   assert.equal(hasAppleWorkouts, true)
   const options = { ftp: 250, readiness: 'steady', minutes: 30, goal: 'Anstiege' }
   const local = await getWorkoutSuggestions(options)
   assert.deepEqual(local.map(p => p.workout.intervals[1].ftp), [0.4, 0.6, 0.8])
+  const range = { min: 90, max: 210, step: 1 }
+  const compatible = ftp => local.map(({ workout }) => fitsPowerRange(workout, ftp, range))
+  assert.deepEqual(compatible(250), [true, true, true])
+  assert.deepEqual(compatible(300), [true, true, false])
+  assert.deepEqual(compatible(200), [false, false, false])
   assert.equal(calls.length, 1)
   assert.equal(calls[0].plugin, 'RolliAppleWorkouts')
   assert.deepEqual(calls[0].options, { id: calls[0].options.id, readiness: 'steady', minutes: 30, goal: 'Anstiege' })
